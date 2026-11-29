@@ -86,7 +86,7 @@ entirius-pwa-storefront/
 proxy.ts (middleware)
   → reads ct cookie / cf-ipcountry header
   → rewrites URL to /{country}/...
-  → sets lg, cr, ch, ch_key, cf_key, nl_key, ag_key, sa_key, cid cookies (at/rt/uid belong to app/session/)
+  → sets ct, lg, cr, ch only where it decides another value than the request carried (30 days, like the browser's own writes); sets ch_key, cf_key, nl_key, ag_key, sa_key cookies (at/rt/uid belong to app/session/; `cid` is the browser's alone, never echoed)
   → sets the Content-Security-Policy with a fresh nonce on the request (Next.js puts it on its scripts) and the response
 
 page.tsx (Server Component)
@@ -307,8 +307,10 @@ Two patterns:
   - `stores/cart.store.ts` and `stores/wishlist.store.ts` — persisted to localStorage with flat serialization
   - The local cart is the source of truth; the cart page and checkout sync it to the backend (`stores/cart.query.ts`).
     Only a cart created (POST) with the customer's token belongs to the account. On login `merge_cart_on_login()`
-    (`stores/cart-login.ts`) adds the account's saved cart (`carts/latest/`) to the local one (a shared SKU gets the
-    sum), adopts its `cart_id` and closes the guest cart; on logout the cart leaves the device and comes back with
+    (`stores/cart-login.ts`, in the cart write queue of `stores/cart-write-queue.ts` together with the sync: one write at a
+    time, each request aborted after 15 s) adds the account's saved cart (`carts/latest/`) to the local one (a shared SKU gets the
+    sum), adopts its `cart_id` and closes the guest cart (a device that still holds the saved cart's id keeps its local
+    quantities and only gains the saved lines it lacks, so a line removed here whose removal PATCH failed comes back); on logout the cart leaves the device and comes back with
     the next login. On a 404 from the items PATCH (e.g. an order was placed from the cart and the customer
     left the payment gateway without paying) the sync drops `cid` and POSTs a new cart from the local items.
     The cart keeps a language (names of its shipping and payment methods, messages, order data): the `lg` cookie goes

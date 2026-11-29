@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cart_query } from "./cart.query";
-import type { CartItem } from "./cart.store";
+import { useCartStore, type CartItem } from "./cart.store";
 import type { COOKIE_ACCESS } from "@/API/api";
 import type { create_api } from "@/API/api.context";
 
@@ -34,13 +34,18 @@ const make_access = (cid: string | undefined, others: Record<string, string> = {
   };
 };
 
+// The sync sends the local cart as it is when its turn comes, so the lines go into the store.
 const run = (access: COOKIE_ACCESS) => {
+  useCartStore.setState({ items });
   const query = cart_query(api, access, items, "EUR", null);
   return query.queryFn();
 };
 
 describe("cart_query", () => {
-  beforeEach(() => fetch_method.mockReset());
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
+    fetch_method.mockReset();
+  });
 
   it("drops a stale cid on a 404 and creates a new cart", async () => {
     fetch_method
@@ -153,6 +158,85 @@ describe("cart_query", () => {
       expect(methods()).toEqual(["PATCH"]);
       expect(body_of(0).language_code).toBe("en");
       expect(cookies.get("cid")).toBe("saved");
+    });
+  });
+
+  describe("order of writes", () => {
+    const body_of = (call: number) => JSON.parse(fetch_method.mock.calls[call][1].body);
+
+    it("sends the lines the local cart has when its turn comes, not those it was asked for", async () => {
+      fetch_method.mockResolvedValue([null, { cart_id: "c1" }]);
+      const { access } = make_access("c1");
+      useCartStore.setState({ items });
+      const asked_for_old_lines = cart_query(api, access, items, "EUR", null);
+
+      useCartStore.setState({ items: { A: { ...items.A, quantity: 5 } } });
+      await asked_for_old_lines.queryFn();
+
+      expect(body_of(0).items).toEqual([{ sku: "A", quantity: 5 }]);
+    });
+
+    it("never has two syncs in flight: the second starts after the first has answered", async () => {
+      let answer_first: (value: unknown) => void = () => undefined;
+      fetch_method
+        .mockImplementationOnce(() => new Promise((resolve) => (answer_first = resolve)))
+        .mockResolvedValue([null, { cart_id: "c1" }]);
+      const { access } = make_access("c1");
+      useCartStore.setState({ items });
+
+      const first = cart_query(api, access, items, "EUR", null).queryFn();
+      const second = cart_query(api, access, items, "EUR", "u1").queryFn();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(fetch_method).toHaveBeenCalledTimes(1);
+
+      answer_first([null, { cart_id: "c1" }]);
+      await Promise.all([first, second]);
+      expect(fetch_method).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("gives every write a timeout signal, so a stuck request ends and the queue goes on", async () => {
+    fetch_method.mockResolvedValueOnce([{ status: 404, message: "Not found" }, null]).mockResolvedValueOnce([null, { cart_id: "n" }]);
+    const { access } = make_access("old-cart");
+
+    await run(access);
+
+    expect(fetch_method.mock.calls.map(([, init]) => init.signal instanceof AbortSignal)).toEqual([true, true]);
+  });
+
+  describe("the cart id", () => {
+    it("is written again after a successful PATCH, so an active cart keeps it past its 30 days", async () => {
+      fetch_method.mockResolvedValueOnce([null, { cart_id: "c1" }]);
+      const { access } = make_access("c1");
+      const set = vi.spyOn(access, "set" as never);
+
+      await run(access);
+
+      expect(set).toHaveBeenCalledWith("cid", "c1");
+    });
+
+    it("is not written back when the browser dropped or replaced it while the PATCH was on its way", async () => {
+      const { access, cookies } = make_access("c1");
+      fetch_method.mockImplementationOnce(async () => {
+        cookies.delete("cid");
+        return [null, { cart_id: "c1" }];
+      });
+      const set = vi.spyOn(access, "set" as never);
+
+      await run(access);
+
+      expect(set).not.toHaveBeenCalled();
+      expect(cookies.has("cid")).toBe(false);
+    });
+
+    it("stays when closing the empty cart did not get through", async () => {
+      fetch_method.mockResolvedValueOnce([{ message: "timeout" }, null]);
+      const { access, cookies } = make_access("c1");
+      useCartStore.setState({ items: {} });
+
+      await expect(cart_query(api, access, {}, "EUR", null).queryFn()).rejects.toThrow("timeout");
+
+      expect(cookies.get("cid")).toBe("c1");
     });
   });
 });

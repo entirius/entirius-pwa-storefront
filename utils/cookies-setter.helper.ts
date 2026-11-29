@@ -74,11 +74,9 @@ export default function geo_CF_helper(request: NextRequest) {
     profile_language: profile.default_language ?? null,
     cr: allowed(cookie("cr"), profile.currencies, profile.default_currency),
     ch: channel_for(profile, cookie("ch")),
-    th: cookie("th") ?? null,
     at: cookie("at") ?? null,
     rt: cookie("rt") ?? null,
     uid: cookie("uid") ?? null,
-    cid: cookie("cid") ?? null,
     // The profile of the visitor's previous visit, if any (the cookie this function's `ct` is written to).
     visited: cookie("ct") ?? null,
     geo: cf && cf in PROFILES ? cf : null,
