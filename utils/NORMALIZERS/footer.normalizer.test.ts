@@ -35,7 +35,7 @@ describe("NORM_FOOTER", () => {
                   {
                     type: "links",
                     heading: "Shop",
-                    links: [{ label: "Chairs", link_type: "category", link_value: "chairs" }],
+                    links: [{ label: "Toys", link_type: "category", link_value: "toys" }],
                   },
                   { type: "banner", heading: "Ignored" },
                 ],
@@ -46,7 +46,7 @@ describe("NORM_FOOTER", () => {
       ],
     });
     expect(columns).toEqual([
-      { heading: "Shop", links: [{ label: "Chairs", href: "/catalog/chairs", external: false }] },
+      { heading: "Shop", links: [{ label: "Toys", href: "/catalog/toys", external: false }] },
       {
         heading: "Company",
         links: [

@@ -3,10 +3,13 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test, type Page } from "@playwright/test";
+import { MENU_ROOTS, OTHER_LANGUAGE } from "./support/dataset";
 
-// The header's layouts. The reference config has two categories, a short list: one row from 1280 px up, two below,
-// the logo in the centre of both. A long list always gets two rows (menu_fits_top_row, tested on its own).
+// The header's layouts. The reference config had two categories, a short list: one row from 1280 px up, two below,
+// the logo in the centre of both. A long list always gets two rows (menu_fits_top_row, tested on its own). The
+// demo shop's menu has eight roots, a long list: the one-row layout cannot be exercised on it.
 
+const [FIRST, SECOND] = MENU_ROOTS;
 const header = (page: Page) => page.locator("header").first();
 const logo = (page: Page) => header(page).getByRole("link", { name: /home$/ });
 const button = (page: Page, name: string) => header(page).getByRole("button", { name, exact: true });
@@ -21,18 +24,20 @@ async function x_center(page: Page) {
   return box!.x + box!.width / 2;
 }
 
-test.describe("from 1280 px up, with a short list", () => {
+test.describe("from 1280 px up", () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  test("the menu shares one row with the centred logo", async ({ page }) => {
+  // A menu of eight roots is a long list: the header keeps two rows at any width (TOP_ROW_MAX_ITEMS), so there is no
+  // one-row layout to measure on the demo shop.
+  test.skip("the menu shares one row with the centred logo", async ({ page }) => {
     await page.goto("/");
     const height = (await header(page).boundingBox())!.height;
     expect(height).toBeLessThan(80);
     expect(Math.abs((await x_center(page)) - (await page_center(page)))).toBeLessThanOrEqual(1);
 
-    const sofas = (await button(page, "Sofas").boundingBox())!;
+    const second = (await button(page, SECOND).boundingBox())!;
     const logo_box = (await logo(page).boundingBox())!;
-    expect(sofas.x + sofas.width).toBeLessThan(logo_box.x);
+    expect(second.x + second.width).toBeLessThan(logo_box.x);
     // Every action sits to the right of the logo, the cart last.
     const search = (await button(page, "Search").boundingBox())!;
     const cart = (await header(page).getByRole("link", { name: "Cart", exact: true }).boundingBox())!;
@@ -42,16 +47,16 @@ test.describe("from 1280 px up, with a short list", () => {
 
   test("the panel opens under the row, its text lined up with the menu", async ({ page }) => {
     await page.goto("/");
-    const chairs = button(page, "Chairs");
+    const first_item = button(page, FIRST);
     await expect(async () => {
       await page.mouse.move(10, 500);
-      await button(page, "Sofas").hover();
-      await expect(page.getByRole("link", { name: "View all in Sofas" })).toBeVisible({ timeout: 1000 });
+      await button(page, SECOND).hover();
+      await expect(page.getByRole("link", { name: `View all in ${SECOND}` })).toBeVisible({ timeout: 1000 });
     }).toPass();
     // Past the panel's opening animation, which scales it.
     await page.waitForTimeout(400);
-    const link = (await page.getByRole("link", { name: "View all in Sofas" }).boundingBox())!;
-    const first = (await chairs.boundingBox())!;
+    const link = (await page.getByRole("link", { name: `View all in ${SECOND}` }).boundingBox())!;
+    const first = (await first_item.boundingBox())!;
     // The link's own padding is 8 px.
     expect(Math.abs(link.x + 8 - first.x)).toBeLessThanOrEqual(1);
     expect(link.y).toBeGreaterThan((await header(page).boundingBox())!.height);
@@ -69,8 +74,8 @@ test.describe("below 1280 px", () => {
     expect(Math.abs((await x_center(page)) - (await page_center(page)))).toBeLessThanOrEqual(1);
 
     const logo_box = (await logo(page).boundingBox())!;
-    const sofas = (await button(page, "Sofas").boundingBox())!;
-    expect(sofas.y).toBeGreaterThanOrEqual(logo_box.y + logo_box.height);
+    const second = (await button(page, SECOND).boundingBox())!;
+    expect(second.y).toBeGreaterThanOrEqual(logo_box.y + logo_box.height);
     // Search, language and currency left of the logo, the rest right of it.
     const search = (await button(page, "Search").boundingBox())!;
     const wishlist = (await button(page, "Wishlist").boundingBox())!;
@@ -89,28 +94,28 @@ test.describe("on a phone", () => {
     await page.getByRole("button", { name: "Menu" }).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByRole("combobox", { name: "Language" })).toContainText("English");
-    await expect(sheet.getByRole("combobox", { name: "Currency" })).toContainText("EUR");
+    // The profile sells in one currency: no currency switch.
+    await expect(sheet.getByRole("combobox", { name: "Currency" })).toHaveCount(0);
   });
 });
 
 test("language and currency are icons that keep working", async ({ page }) => {
   await page.goto("/");
   const language = header(page).getByRole("combobox", { name: "Language" });
-  const currency = header(page).getByRole("combobox", { name: "Currency" });
+  // The profile sells in one currency (CURRENCY): the switch is the language's alone.
+  await expect(header(page).getByRole("combobox", { name: "Currency" })).toHaveCount(0);
   await expect(language).toBeVisible();
-  await expect(currency).toBeVisible();
   expect((await language.boundingBox())!.width).toBe(36);
   expect((await language.locator("svg").first().boundingBox())!.width).toBe(20);
   // The value stays for screen readers, out of sight.
   await expect(language).toContainText("English");
-  await expect(currency).toContainText("EUR");
   const value_width = await language.locator('[data-slot="select-value"]').evaluate((el) => el.parentElement!.getBoundingClientRect().width);
   expect(value_width).toBeLessThanOrEqual(1);
 
   await expect(async () => {
     await language.click();
-    await expect(page.getByRole("option", { name: "Polish" })).toBeVisible({ timeout: 1000 });
+    await expect(page.getByRole("option", { name: OTHER_LANGUAGE.label })).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await page.getByRole("option", { name: "Polish" }).click();
+  await page.getByRole("option", { name: OTHER_LANGUAGE.label }).click();
   await expect(button(page, "Szukaj")).toBeVisible();
 });

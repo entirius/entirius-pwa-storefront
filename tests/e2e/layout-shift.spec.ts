@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test, type Page } from "@playwright/test";
+import { CATEGORIES, SEARCH, catalog_path } from "./support/dataset";
 
 // The footer must not be painted under a loading spinner and then pushed down when the page arrives: a cold load
 // of a streamed page (category, search results, CMS page) shifts nothing the visitor sees.
@@ -23,7 +24,7 @@ const cumulative_shift = (page: Page) =>
   );
 
 for (const width of [1280, 390]) {
-  for (const path of ["/catalog/chairs", "/search?q=chair", "/privacy"]) {
+  for (const path of [catalog_path(CATEGORIES.listing), `/search?q=${SEARCH.phrase}`, "/privacy"]) {
     test(`${path} does not shift its footer at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);

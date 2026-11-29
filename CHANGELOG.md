@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The E2E specs run against the demo shop of zeno's test package (Słoik Chwil, channel `sloik-pl`, the `default` and
+  `pl` profiles) instead of the Emporium dataset: every value of the dataset is in `tests/e2e/support/dataset.ts`,
+  and what the new dataset cannot show is skipped there with its reason (docs/testing.md). The unit tests and CI are
+  unchanged, except that the mock product and category texts of the published `@entirius/sdk/mocks` export (and so
+  `entirius check`) changed: chairs and sofas became toys and games.
 - The page shell is the theme's: header, footer, megamenu, mobile menu, search, account, cart link, wishlist sheet,
   locale switch, notices and breadcrumbs moved from `app/_components/layout/` to `@theme/layout/*` (breadcrumbs:
   `@theme/components/page-breadcrumbs`). The core works the layout out in `lib/layout/` (`LayoutRuntime`, `useLayout()`,
@@ -160,6 +165,31 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A signed-in customer can choose a shipping method: the request carried the raw access token instead of
+  `Bearer <token>` and, with no refresh policy, was never retried after an expired token. A route's `Authorization`
+  header is always a Bearer now, and the shipping selection refreshes the token like the rest of the checkout. Guests
+  still send no `Authorization` header.
+- A CMS link written as a whole path (`/product/SC-ZIM-001`, `/catalog/zestawy`, `/pl/catalog/zestawy`) or a page
+  whose address starts with `p` or `c` (`/contact`, `/pricing`) opens as typed instead of being cut to
+  `/product/roduct`, `/catalog/atalog`. The query and fragment of a product or category link are kept (also when the
+  key is replaced by the language's own), path segments after the key are dropped as before, and a country profile
+  prefix typed in the CMS is not doubled. An absolute address (`https://…`, `mailto:`, `tel:`), a bare `#fragment` or
+  a protocol-relative one is left as it is and gets no profile prefix, and `/pl//host` stays a path of the shop
+  instead of turning into a link to another site.
+- The cart follows the visitor's language: it is created in it, and a visitor who switches language, as often as they
+  like, keeps the same cart (lines, discount codes, addresses, chosen methods) while its stored language is changed
+  in the same write as the sync of its lines, so shipping and payment method names, cart messages and the order's
+  data come in the page's language. The method lists are asked with the page's language, and a visitor without a
+  language cookie sends no `language=null`. Method names in the page's language need a checkout backend with the v2
+  cart-language change (a cart that reports its `language_code`, an items update that stores it, method lists that
+  honour `?language=`; unreleased when this was written); with an older backend only new carts get the page language.
+- A CMS button with a scheme other than `http(s):`, `mailto:` or `tel:` (`javascript:`, `data:`) is a path of the shop,
+  not a link that runs.
+- The cart page still says "Your gift was removed because the cart total changed" when the cart drops the gift and the
+  rule is listed as not yet available (the cart then offers no pick, only the hint of how much is missing).
+- Picking a gift (or applying a code) right after changing a quantity waits for the cart's own update to finish: the
+  backend keeps the later of two writes to one cart, so a gift checked against the old lines was refused and the cart
+  showed "Couldn't update your gift".
 - The header no longer moves sideways between pages on a wide screen: a page that streams in is first no taller than
   the window, so the vertical scrollbar went away and came back on every navigation and the centred header and menu
   shifted by half its width (7.5 px at 2560 px). The scrollbar's room is now always kept (`scrollbar-gutter: stable`

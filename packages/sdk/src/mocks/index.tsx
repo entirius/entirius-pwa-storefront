@@ -43,12 +43,12 @@ const media = [[{ uri: "/placeholder.svg", width: 600, height: 600 }]];
 
 export const mock_product: ProductCardData = {
   sku: "MOCK-1",
-  name: "Mock chair",
-  url_key: "mock-chair",
+  name: "Mock game",
+  url_key: "mock-toy",
   price: { gross: "129.00", currency: "EUR", final_gross: "99.00" },
   media,
   on_stock: true,
-  description: "A chair for checking a theme.",
+  description: "A toy for checking a theme.",
   product_type: "SIMPLE",
   badges: [{ idx: "new", name: "New" }],
   percent_off: 23,
@@ -72,8 +72,8 @@ export const mock_storefront: Storefront = {
   useOmnibus: () => ({ gross: "109.00", currency: "EUR" }),
   useMenuBranch: () => ({
     categories: [
-      { url_key: "chairs", name: "Chairs", has_children: true },
-      { url_key: "sofas", name: "Sofas", has_children: false },
+      { url_key: "toys", name: "Toys", has_children: true },
+      { url_key: "games", name: "Games", has_children: false },
     ],
     loading: false,
     error: null,
@@ -134,7 +134,7 @@ export const mock_product_page: ProductPageModel = {
     badges: mock_product.badges ?? null,
     percent_off: 23,
     key_facts: "Oak · 80 cm",
-    description_html: "<p>A chair for checking a theme.</p>",
+    description_html: "<p>A toy for checking a theme.</p>",
     specs: [{ name: "Size", rows: [{ idx: "width", name: "Width", value: "80 cm", parts: [{ label: "80 cm", value_idx: null }] }] }],
     stories: [{ idx: "care", name: "Care", html: "<p>Wipe with a damp cloth.</p>" }],
   },
@@ -181,16 +181,16 @@ export const mock_product_page: ProductPageModel = {
 export const mock_listing_page: ListingPageModel = {
   kind: "category",
   header: {
-    title: "Chairs",
-    trail: [{ name: "Chairs" }],
-    description_html: "<p>Chairs for every room.</p>",
+    title: "Toys",
+    trail: [{ name: "Toys" }],
+    description_html: "<p>Toys for every room.</p>",
     description_long: false,
-    subcategories: [{ name: "Armchairs", href: "/catalog/armchairs" }],
+    subcategories: [{ name: "Toy chests", href: "/catalog/toy-chests" }],
   },
   hint: null,
   status: "ready",
   error: null,
-  products: [mock_product, { ...mock_product, sku: "MOCK-2", url_key: "mock-sofa", name: "Mock sofa", on_stock: false }],
+  products: [mock_product, { ...mock_product, sku: "MOCK-2", url_key: "mock-toy", name: "Mock toy", on_stock: false }],
   filtered: false,
   pagination: { page: 1, has_prev: false, has_next: true, go: noop, pending: false },
   list_ref: createRef<HTMLDivElement>(),
@@ -229,7 +229,7 @@ export const mock_totals: OrderTotalsModel = {
   vat: "€35.15",
 };
 
-export const mock_alerts: CartAlertsModel = { sync: null, problems: ["Mock sofa: only 1 left."] };
+export const mock_alerts: CartAlertsModel = { sync: null, problems: ["Mock toy: only 1 left."] };
 
 export const mock_gift_line: GiftLineModel = {
   sku: "GIFT-1",
@@ -271,7 +271,7 @@ export const mock_cart_page: CartPageModel = {
     {
       sku: mock_product.sku,
       name: mock_product.name,
-      href: "/product/mock-chair",
+      href: "/product/mock-toy",
       picture: "/placeholder.svg",
       quantity: 2,
       max: 5,
@@ -400,7 +400,7 @@ export const mock_checkout_success: CheckoutSuccessModel = {
 export const mock_picture: CmsPicture = { src: "/placeholder.svg", width: 1200, height: 800, alt: "A mock picture" };
 export const mock_pictures: CmsPictures = { desktop: mock_picture, mobile: mock_picture };
 export const mock_links: CmsLink[] = [
-  { label: "All chairs", href: "/catalog/chairs", external: false, new_tab: false, look: null },
+  { label: "All toys", href: "/catalog/toys", external: false, new_tab: false, look: null },
   { label: "Partner", href: "https://example.com", external: true, new_tab: true, look: "outline" },
 ];
 
@@ -430,7 +430,7 @@ export const mock_post: BlogPostModel = {
     { id: "first-section", text: "First" },
     { id: "faq", text: "Questions" },
   ],
-  authors: [{ name: "Anna", href: "/blog/authors/anna", role: "Editor", bio: "Writes about chairs.", photo: null }],
+  authors: [{ name: "Anna", href: "/blog/authors/anna", role: "Editor", bio: "Writes about toys.", photo: null }],
   prev: { title: "An older post", href: "/blog/older" },
   next: null,
 };
@@ -439,7 +439,7 @@ export const mock_author: BlogAuthorProfileModel = {
   name: "Anna",
   href: "/blog/authors/anna",
   role: "Editor",
-  bio: "Writes about chairs.",
+  bio: "Writes about toys.",
   photo: null,
   links: [{ url: "https://example.com", label: "example.com" }],
 };

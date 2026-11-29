@@ -3,27 +3,28 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test } from "@playwright/test";
-import app_config from "../../_CONFIG/app.config.json";
+import { MATRIX, PRODUCTS } from "./support/dataset";
 
 // The cart never asks for more than the real-time stock: a quantity stored in an earlier session
 // (when the stock was higher) is lowered on the cart page, and the stepper stops at the stock.
 // No order is placed, so no stock is used.
 
-const SKU = "ENT-C002";
+const PRODUCT = PRODUCTS.other;
+const SKU = PRODUCT.sku;
 
 test("the cart page lowers a stored quantity to the stock and stops the stepper there", async ({ page, request }) => {
-  const response = await request.get(`${app_config.API_BASE_URL}/api/matrix/v2/default-europe/stock/`, {
+  const response = await request.get(`${MATRIX}/stock/`, {
     params: { sku: SKU },
   });
   const stock: number = (await response.json())[SKU].quantity;
   expect(stock).toBeGreaterThan(0);
 
   await page.addInitScript(
-    ([sku, quantity]) => {
-      const item = { sku, name: "Docking Bay Chair", url_key: "docking-bay-chair", price: null, media: [], quantity };
+    ([sku, name, url_key, quantity]) => {
+      const item = { sku, name, url_key, price: null, media: [], quantity };
       if (!localStorage.getItem("CART")) localStorage.setItem("CART", JSON.stringify({ [sku as string]: item }));
     },
-    [SKU, stock + 5] as const,
+    [SKU, PRODUCT.name, PRODUCT.url_key, stock + 5] as const,
   );
   await page.goto("/cart");
 
@@ -41,10 +42,10 @@ test("the stepper of a sold-out line does not grow", async ({ page }) => {
       body: JSON.stringify({ [SKU]: { quantity: 0, is_in_stock: false } }),
     }),
   );
-  await page.addInitScript((sku) => {
-    const item = { sku, name: "Docking Bay Chair", url_key: "docking-bay-chair", price: null, media: [], quantity: 2 };
+  await page.addInitScript(([sku, name, url_key]) => {
+    const item = { sku, name, url_key, price: null, media: [], quantity: 2 };
     if (!localStorage.getItem("CART")) localStorage.setItem("CART", JSON.stringify({ [sku]: item }));
-  }, SKU);
+  }, [SKU, PRODUCT.name, PRODUCT.url_key]);
   await page.goto("/cart");
 
   const lines = page.getByRole("region", { name: "Items in your cart" });

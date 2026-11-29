@@ -223,6 +223,8 @@ export function create_fetch_engine(access: API_ACCESS) {
           continue;
         }
         const access_query = await getter();
+        // No value (a visitor without a `lg` cookie): no query, not `language=null`.
+        if (access_query == null) continue;
         querys.push([query, String(access_query)]);
       }
     }
@@ -274,6 +276,12 @@ export function create_fetch_engine(access: API_ACCESS) {
           // if value is null/undefined, skip this header
           if (value == null) continue;
 
+          // The accounts and checkout services take a customer's token as `Bearer <token>`, never raw; an empty
+          // cookie is no token (a bare `Bearer ` would cost a 401 before the refresh).
+          if (header_key.toLowerCase() === "authorization") {
+            if (value !== "") headers[header_key] = `Bearer ${value}`;
+            continue;
+          }
           headers[header_key] = String(value);
           continue;
         }

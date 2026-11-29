@@ -21,7 +21,7 @@ cp -r _CONFIG.example _CONFIG
 Import configs directly: `import countries from "@/_CONFIG/countries.config.json"`. Config is type-checked at build
 time, so `_CONFIG/` must exist before `pnpm dev` / `pnpm build`.
 
-The template ships the two channels of the reference dataset (`default-europe`, `default-local`); replace
+The template ships two example channels (`default-europe`, `default-local`), not the ones of the demo shop the tests run on (`sloik-pl`, see [testing](testing.md)); replace
 `API_CHECKOUT_KEY` with the key issued by your backend for each channel.
 
 ## Config Variables

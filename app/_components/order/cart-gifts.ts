@@ -85,7 +85,8 @@ export function gift_picker(
         : t("cart.gift_away", { amount }),
     progress: in_reach ? Math.round(((num(nearest) - num(missing)) / num(nearest)) * 100) : 100,
     // A gift the cart dropped on the last change (its total fell under the gift's tier).
-    removed: !backend?.gifts.length && !!backend?.errors.some((e) => offers.some((r) => r.code === e.discount_code)),
+    // The rule is still listed then (not yet available), so it is looked up among all the rules, not only the offers.
+    removed: !backend?.gifts.length && !!backend?.errors.some((e) => rules.some((r) => r.code === e.discount_code)),
     failed: gifts.failed,
     offers: offers.map((rule) => {
       const picked = backend?.discounts.find((d) => d.code === rule.code && d.gratis_sku);

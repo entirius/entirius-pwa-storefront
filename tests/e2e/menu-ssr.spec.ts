@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test } from "@playwright/test";
+import { MENU_ROOTS } from "./support/dataset";
 
 // The root menu is fetched on the server, so the first HTML already carries its categories
 // (no spinner-then-menu on slow clients). They are buttons, not links: crawlers find the categories in the sitemap.
@@ -10,6 +11,5 @@ import { expect, test } from "@playwright/test";
 test("the server HTML carries the root menu", async ({ request }) => {
   const res = await request.get("/", { headers: { cookie: "lg=en" } });
   const html = await res.text();
-  expect(html).toMatch(/data-radix-collection-item="">Chairs</);
-  expect(html).toMatch(/data-radix-collection-item="">Sofas</);
+  for (const name of MENU_ROOTS.slice(0, 2)) expect(html).toMatch(new RegExp(`data-radix-collection-item="">${name}<`));
 });

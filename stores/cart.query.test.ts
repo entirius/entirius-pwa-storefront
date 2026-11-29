@@ -22,8 +22,8 @@ const items: Record<string, CartItem> = {
 const fetch_method = vi.fn();
 const api = { FETCH_METHOD: fetch_method } as unknown as ReturnType<typeof create_api>;
 
-const make_access = (cid: string | undefined) => {
-  const cookies = new Map<string, string>(cid ? [["cid", cid]] : []);
+const make_access = (cid: string | undefined, others: Record<string, string> = {}) => {
+  const cookies = new Map<string, string>([...(cid ? [["cid", cid] as [string, string]] : []), ...Object.entries(others)]);
   return {
     cookies,
     access: {
@@ -84,5 +84,75 @@ describe("cart_query", () => {
 
     expect(fetch_method).toHaveBeenCalledTimes(1);
     expect(cookies.get("cid")).toBe("old-cart");
+  });
+
+  describe("cart language", () => {
+    const body_of = (call: number) => JSON.parse(fetch_method.mock.calls[call][1].body);
+    const methods = () => fetch_method.mock.calls.map(([, init]) => init.method);
+
+    it("creates the cart in the page's language", async () => {
+      fetch_method.mockResolvedValueOnce([null, { cart_id: "new-cart" }]);
+      const { access, cookies } = make_access(undefined, { lg: "en" });
+
+      await run(access);
+
+      expect(body_of(0)).toEqual({ items: [{ sku: "A", quantity: 2 }], currency_code: "EUR", language_code: "en" });
+      expect([...cookies.keys()].sort()).toEqual(["cid", "lg"]);
+    });
+
+    it("sends no language_code for a visitor without a language cookie", async () => {
+      fetch_method.mockResolvedValueOnce([null, { cart_id: "new-cart" }]);
+      const { access } = make_access(undefined);
+
+      await run(access);
+
+      expect(body_of(0)).not.toHaveProperty("language_code");
+    });
+
+    it("carries the page's language in the sync's own items PATCH, with the lines", async () => {
+      fetch_method.mockResolvedValueOnce([null, { cart_id: "c1", language_code: "en" }]);
+      const { access, cookies } = make_access("c1", { lg: "en" });
+
+      await run(access);
+
+      expect(methods()).toEqual(["PATCH"]);
+      expect(body_of(0)).toEqual({ items: [{ sku: "A", quantity: 2 }], currency_code: "EUR", language_code: "en" });
+      expect(cookies.get("cid")).toBe("c1");
+    });
+
+    it("follows every switch of language, en to pl to en to pl, with one write each and nothing closed", async () => {
+      fetch_method.mockResolvedValue([null, { cart_id: "c2" }]);
+      const { access, cookies } = make_access("c2", { lg: "en" });
+
+      for (const lg of ["en", "pl", "en", "pl"]) {
+        cookies.set("lg", lg);
+        await run(access);
+      }
+
+      expect(methods()).toEqual(["PATCH", "PATCH", "PATCH", "PATCH"]);
+      expect([0, 1, 2, 3].map((call) => body_of(call).language_code)).toEqual(["en", "pl", "en", "pl"]);
+      expect(cookies.get("cid")).toBe("c2");
+    });
+
+    it("makes one write per sync, however the backend answers: no loop when it keeps the old language", async () => {
+      fetch_method.mockResolvedValue([null, { cart_id: "c3", language_code: "pl" }]);
+      const { access } = make_access("c3", { lg: "en" });
+
+      await run(access);
+
+      expect(fetch_method).toHaveBeenCalledTimes(1);
+    });
+
+    it("sends the language also when the saved cart of a login is synced", async () => {
+      // merge_cart_on_login leaves cid = the customer's cart; the next sync is the cart's only contact.
+      fetch_method.mockResolvedValueOnce([null, { cart_id: "saved", language_code: "pl" }]);
+      const { access, cookies } = make_access("saved", { lg: "en" });
+
+      await run(access);
+
+      expect(methods()).toEqual(["PATCH"]);
+      expect(body_of(0).language_code).toBe("en");
+      expect(cookies.get("cid")).toBe("saved");
+    });
   });
 });

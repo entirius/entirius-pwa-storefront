@@ -3,19 +3,13 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test } from "@playwright/test";
+import { CMS } from "./support/dataset";
 
 // CMS pages from the seeded ContentDB documents: every core_type the editor
 // produces renders (no "Unknown CMS component" placeholder under DEBUG_MODE),
-// and CMS links follow the editor's convention (/p/<key> → product page).
+// and CMS links follow the editor's convention (a product or a category by its key).
 
-const PAGES = [
-  { path: "/", heading: "Furniture for life in orbit", text: "Seats built for long shifts" },
-  { path: "/about", heading: "About Us", text: "Our Mission" },
-  { path: "/contact", heading: "Contact", text: "Contact Us" },
-  { path: "/product-showcase", heading: "Product Showcase", text: "More Picks" },
-];
-
-for (const { path, heading, text } of PAGES) {
+for (const { path, heading, text } of CMS.pages) {
   test(`CMS page ${path} renders its sections`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeAttached();
@@ -24,7 +18,8 @@ for (const { path, heading, text } of PAGES) {
   });
 }
 
-test("accordion tiles expand on the contact page", async ({ page }) => {
+// The demo shop's pages hold no accordion tile (its FAQ is the faq module's, not a CMS section).
+test.skip("accordion tiles expand on the contact page", async ({ page }) => {
   await page.goto("/contact");
   const question = page.getByRole("button", { name: "How can I reach support?" });
   await expect(question).toHaveAttribute("aria-expanded", "false");
@@ -33,46 +28,40 @@ test("accordion tiles expand on the contact page", async ({ page }) => {
   await expect(page.getByText(/Email us at/)).toBeVisible();
 });
 
+// The home page's buttons carry whole paths (`/product/SC-ZIM-001`, `/catalog/zestawy`); resolve_internal of
+// lib/cms/links.ts turns them into `/product/roduct` and `/catalog/atalog` (product defect, reported).
 test("a CMS product link opens the product page", async ({ page }) => {
-  await page.goto("/product-showcase");
-  await page.getByRole("link", { name: "View Product" }).click();
-  await expect(page).toHaveURL(/\/product\/orion-command-sofa$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Orion Command Sofa" })).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("link", { name: CMS.home.product_link.label }).click();
+  await expect(page).toHaveURL(new RegExp(`/product/${CMS.home.product_link.url_key}$`));
+  await expect(page.getByRole("heading", { level: 1, name: CMS.home.product_link.name })).toBeVisible();
 });
 
-test("home page sections: benefits, products, banner, image with text, FAQ", async ({ page }) => {
+test("home page sections: banner, moods, product sliders, workshop", async ({ page }) => {
   await page.goto("/");
   const section = (name: string) =>
     page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
 
-  await expect(section("Why shop with us").getByRole("heading", { level: 3 })).toHaveCount(3);
+  await expect(page.getByRole("heading", { level: 2, name: CMS.home.hero })).toBeVisible();
 
-  // Category slider (chairs) and hand-picked SKUs (sale) both list product cards.
-  const chairs = section("Chairs");
-  await expect(chairs.locator('a[href^="/product/"]').first()).toBeVisible();
-  await expect(chairs.getByRole("link", { name: "All chairs" })).toHaveAttribute("href", /\/catalog\/chairs$/);
-  const sale = section("On sale");
-  await expect(sale.locator('a[href^="/product/"]')).toHaveCount(4);
-  await expect(sale.getByText("Escape Pod Ottoman")).toBeVisible();
+  const moods = section(CMS.home.moods.title);
+  await expect(moods.getByRole("heading", { level: 3 })).toHaveText(CMS.home.moods.names);
+  await expect(moods.getByRole("link", { name: CMS.home.moods.link })).toHaveAttribute("href", CMS.home.moods.href);
 
-  await expect(section("Commander's Comfort Bundle").getByRole("link", { name: "See the bundle" })).toHaveAttribute(
-    "href",
-    /\/product\/commanders-comfort-bundle$/,
-  );
-  await expect(page.getByRole("heading", { level: 2, name: "Furniture for life in orbit" })).toBeVisible();
+  // Category sliders list product cards.
+  for (const { title, cards } of CMS.home.sliders) {
+    await expect(section(title).locator('a[href^="/product/"]')).toHaveCount(cards);
+  }
 
-  const faq = section("Frequently asked questions");
-  const question = faq.getByRole("button", { name: "Can I return a product?" });
-  await question.click();
-  await expect(question).toHaveAttribute("aria-expanded", "true");
-  await expect(faq.getByText(/within 30 days of delivery/)).toBeVisible();
+  const workshop = section(CMS.home.workshop.title);
+  await expect(workshop.getByRole("link", { name: CMS.home.workshop.link })).toHaveAttribute("href", CMS.home.workshop.href);
 });
 
 test("footer link columns come from the CMS", async ({ page }) => {
   await page.goto("/");
   const footer = page.getByRole("navigation", { name: "Footer" });
-  await expect(footer.getByRole("heading", { level: 2 })).toHaveText(["Shop", "Help", "Company"]);
-  await footer.getByRole("link", { name: "About us" }).click();
-  await expect(page).toHaveURL(/\/about$/);
-  await expect(page.getByRole("heading", { level: 1, name: "About Us" })).toBeAttached();
+  await expect(footer.getByRole("heading", { level: 2 })).toHaveText(CMS.footer.columns);
+  await footer.getByRole("link", { name: CMS.footer.link.label }).click();
+  await expect(page).toHaveURL(new RegExp(`${CMS.footer.link.path}$`));
+  await expect(page.getByRole("heading", { level: 1, name: CMS.pages[1].heading })).toBeAttached();
 });

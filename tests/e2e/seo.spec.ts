@@ -4,10 +4,11 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import app_config from "../../_CONFIG/app.config.json";
+import { CATEGORIES, PRODUCTS, catalog_path, product_path } from "./support/dataset";
 
 // Product and category heads carry the fields of the transform layer (lib/seo/transforms.ts): a plain-text
 // description, the product's own share picture, and Offer availability in JSON-LD.
-// Seeded: nebula-crimson-sofa (in stock, 4 pictures), drone-dock-ottoman (sold out, 2 pictures).
+// Seeded: A calm breath (in stock, 3 pictures), Stars over the desert (sold out).
 
 async function json_ld(page: Page, type: string) {
   const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
@@ -17,7 +18,7 @@ async function json_ld(page: Page, type: string) {
 const meta = (page: Page, key: string) => page.locator(`meta[name="${key}"], meta[property="${key}"]`);
 
 test("a product page has a plain-text description and its own share picture", async ({ page }) => {
-  await page.goto("/product/nebula-crimson-sofa");
+  await page.goto(product_path(PRODUCTS.simple));
   const description = await meta(page, "description").getAttribute("content");
   expect(description?.length).toBeGreaterThan(0);
   expect(description!.length).toBeLessThanOrEqual(160);
@@ -29,7 +30,7 @@ test("a product page has a plain-text description and its own share picture", as
 });
 
 test("product JSON-LD has the description, pictures and availability", async ({ page }) => {
-  await page.goto("/product/nebula-crimson-sofa");
+  await page.goto(product_path(PRODUCTS.simple));
   const product = await json_ld(page, "Product");
   expect(product.description).toBeTruthy();
   expect(product.image.length).toBeGreaterThan(0);
@@ -37,14 +38,14 @@ test("product JSON-LD has the description, pictures and availability", async ({ 
   expect(product.offers.priceCurrency).toMatch(/^[A-Z]{3}$/);
   expect(product.offers.availability).toBe("https://schema.org/InStock");
 
-  await page.goto("/product/drone-dock-ottoman");
+  await page.goto(product_path(PRODUCTS.sold_out));
   expect((await json_ld(page, "Product")).offers.availability).toBe("https://schema.org/OutOfStock");
 });
 
 test("a category page has its description in the head and in JSON-LD, and stays indexable", async ({ page }) => {
-  await page.goto("/catalog/chairs");
-  await expect(meta(page, "description")).toHaveAttribute("content", "Comfortable chairs for any room");
-  expect((await json_ld(page, "CollectionPage")).description).toBe("Comfortable chairs for any room");
+  await page.goto(catalog_path(CATEGORIES.listing));
+  await expect(meta(page, "description")).toHaveAttribute("content", CATEGORIES.listing.description);
+  expect((await json_ld(page, "CollectionPage")).description).toBe(CATEGORIES.listing.description);
   await expect(meta(page, "robots")).toHaveCount(0);
 });
 
@@ -55,6 +56,6 @@ test("the home page, and only the home page, names the shop as an Organization",
   expect(organization).toMatchObject({ name: app_config.SITE_NAME, url: `${app_config.SITE_URL}/` });
   expect(organization.logo).toBe(logo ? `${app_config.SITE_URL}/brand/${logo}` : undefined);
 
-  await page.goto("/catalog/chairs");
+  await page.goto(catalog_path(CATEGORIES.listing));
   expect(await json_ld(page, "Organization")).toBeUndefined();
 });

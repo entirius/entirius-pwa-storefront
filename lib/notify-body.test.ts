@@ -7,7 +7,7 @@ import { notify_body } from "./notify-body";
 
 const product = {
   sku: "S-1",
-  name: "Chair",
+  name: "Toy",
   attributes: [
     { feature_idx: "series", value: "Magnetar", is_visible: true },
     { feature_idx: "tag", value: "a", is_visible: true },
@@ -19,13 +19,13 @@ const product = {
 
 describe("notify_body", () => {
   it("carries sku, name and category when no attribute is configured", () => {
-    expect(notify_body(product, "Chairs", [])).toEqual({ product_sku: "S-1", product_name: "Chair", category: "Chairs" });
+    expect(notify_body(product, "Toys", [])).toEqual({ product_sku: "S-1", product_name: "Toy", category: "Toys" });
   });
 
   it("adds the configured attributes: joined values, nothing for a missing, hidden or empty one", () => {
     expect(notify_body(product, undefined, ["series", "tag", "color", "absent"])).toEqual({
       product_sku: "S-1",
-      product_name: "Chair",
+      product_name: "Toy",
       category: undefined,
       series: "Magnetar",
       tag: "a / b",

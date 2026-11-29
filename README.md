@@ -53,7 +53,7 @@ Open `http://localhost:3100`. Unknown countries fall through to the `default` se
 | `_CONFIG/fonts.ts` | typefaces of the shop, loaded and preloaded through `next/font`; the template loads Inter and Lexend Deca, a client font replaces them ([configuration](docs/configuration.md#typefaces-fontsts)) |
 | `_CONFIG/messages.config.json` | optional: overrides of single interface messages per language |
 
-The template ships the two channels of the reference dataset (`default-europe`, `default-local`);
+The template ships two example channels (`default-europe`, `default-local`), not the ones of the demo shop the tests run on (`sloik-pl`, see [docs/testing.md](docs/testing.md));
 replace `API_CHECKOUT_KEY` with the key issued by your backend for each channel. An existing `_CONFIG/` from before
 the client theme needs `theme.css` too (copy it from `_CONFIG.example/`).
 
@@ -69,7 +69,7 @@ The cookie banner needs no config: when the backend has a published banner for t
 | `pnpm start` | Serve the production build |
 | `pnpm lint` | ESLint (`eslint-config-next`) |
 | `pnpm test` | Vitest unit tests |
-| `pnpm test:e2e` | Playwright E2E against a live backend with the reference dataset (see [docs/testing.md](docs/testing.md)) |
+| `pnpm test:e2e` | Playwright E2E against a live backend seeded with the demo dataset (see [docs/testing.md](docs/testing.md)) |
 
 ## Architecture
 

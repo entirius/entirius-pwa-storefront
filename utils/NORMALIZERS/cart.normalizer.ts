@@ -241,6 +241,8 @@ type RawPaymentMethod = {
 
 type RawCart = {
   cart_id?: string;
+  // The language the cart is kept in (names of methods, messages, order data); older backends do not send it.
+  language_code?: string | null;
   cart_status?: string;
   validation_status?: string;
   currency?: string;

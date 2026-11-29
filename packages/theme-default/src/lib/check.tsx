@@ -126,11 +126,11 @@ export const CHECKS: { part: string; render: () => ReactElement }[] = [
     part: "layout/page-shell (header, footer)",
     render: () => (
       <PageShell announcement={<p>Announcement</p>} before_footer={<p>Before the footer</p>}>
-        <PageBreadcrumbs trail={[{ name: "Chairs", href: "/catalog/chairs" }, { name: "Mock chair" }]} />
+        <PageBreadcrumbs trail={[{ name: "Toys", href: "/catalog/toys" }, { name: "Mock game" }]} />
       </PageShell>
     ),
   },
-  { part: "layout/not-found-page", render: () => <NotFoundPage t={t} categories={[{ name: "Chairs", href: "/catalog/chairs" }]} /> },
+  { part: "layout/not-found-page", render: () => <NotFoundPage t={t} categories={[{ name: "Toys", href: "/catalog/toys" }]} /> },
   {
     part: "product/product-page",
     render: () => (
@@ -250,7 +250,7 @@ export const CHECKS: { part: string; render: () => ReactElement }[] = [
   {
     part: "cms/section-product-slider, tile-product",
     render: () => (
-      <SectionProductSlider t={t} title="Chairs" links={mock_links} layout="slider">
+      <SectionProductSlider t={t} title="Toys" links={mock_links} layout="slider">
         <TileProduct t={t} product={mock_product} />
       </SectionProductSlider>
     ),
@@ -330,7 +330,7 @@ export const CHECKS: { part: string; render: () => ReactElement }[] = [
   {
     part: "forms/stock-alert-form",
     render: () => (
-      <StockAlertForm state="in_stock" submit={noop} consent={mock_consent} title_line="Mock chair" email={{ value: "", set: noop }} error="Try again." saved={null} />
+      <StockAlertForm state="in_stock" submit={noop} consent={mock_consent} title_line="Mock game" email={{ value: "", set: noop }} error="Try again." saved={null} />
     ),
   },
   {

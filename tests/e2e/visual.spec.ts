@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test, type Page } from "@playwright/test";
+import { CATEGORIES, PRODUCTS, catalog_path, product_path } from "./support/dataset";
 
 // Visual regression for the key screens. Baselines live next to this file
 // (`visual.spec.ts-snapshots/`) and are per platform — Playwright appends the OS to
@@ -11,7 +12,8 @@ import { expect, test, type Page } from "@playwright/test";
 //
 // Product photos are masked: they come from the backend media store and decode at
 // their own pace, while what this guards is the brand layer around them (layout,
-// tokens, typography). Prices and names come from the seeded reference dataset.
+// tokens, typography). Prices and names come from the seeded demo dataset; the baselines still
+// show the old Emporium dataset, so record them again on macOS against the demo shop before relying on this spec.
 
 // Baselines exist only for macOS (`*-chrome-darwin.png`); on any other platform there is nothing to compare with
 // and the first run would only write new files, so the specs are skipped there.
@@ -47,24 +49,24 @@ test("home", async ({ page }) => {
 });
 
 test("catalog", async ({ page }) => {
-  await page.goto("/catalog/chairs");
+  await page.goto(catalog_path(CATEGORIES.listing));
   await expect(page.locator('a[href^="/product/"]').first()).toBeVisible();
   await settle(page);
   await shot(page, "catalog.png");
 });
 
 test("product page", async ({ page }) => {
-  await page.goto("/product/flight-deck-command-chair");
+  await page.goto(product_path(PRODUCTS.simple));
   await expect(page.getByRole("button", { name: "Add to cart" })).toBeEnabled();
   await settle(page);
   await shot(page, "product.png");
 });
 
 test("cart", async ({ page }) => {
-  await page.goto("/product/flight-deck-command-chair");
+  await page.goto(product_path(PRODUCTS.simple));
   await page.getByRole("button", { name: "Add to cart" }).click();
   await page.locator("header").getByRole("link", { name: /^Cart, 1 item$/ }).click();
-  await expect(page.getByRole("region", { name: "Items in your cart" })).toContainText("Flight Deck Command Chair");
+  await expect(page.getByRole("region", { name: "Items in your cart" })).toContainText(PRODUCTS.simple.name);
   // Totals arrive from the backend cart sync; the shot waits for the final layout.
   await expect(page.getByRole("complementary", { name: "Order summary" })).toContainText(/incl\. VAT/);
   await settle(page);

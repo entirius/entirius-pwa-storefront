@@ -65,11 +65,11 @@ describe("blocks with data read on the server", () => {
 
   it("resolves a section's buttons with the active language's url keys", () => {
     const element = block(
-      { core_type: "section-accordion", custom_buttons: [{ url: "/c/krzesla", label: "All chairs", type: "internal" }] },
-      { keys: new Map([["catalog:krzesla", "chairs"]]) },
+      { core_type: "section-accordion", custom_buttons: [{ url: "/c/zabawki", label: "All toys", type: "internal" }] },
+      { keys: new Map([["catalog:zabawki", "toys"]]) },
     );
     expect(element?.props.links).toEqual([
-      { label: "All chairs", href: "/catalog/chairs", external: false, new_tab: false, look: null },
+      { label: "All toys", href: "/catalog/toys", external: false, new_tab: false, look: null },
     ]);
   });
 });

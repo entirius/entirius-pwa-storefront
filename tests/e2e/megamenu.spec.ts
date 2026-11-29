@@ -3,11 +3,13 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test, type Page } from "@playwright/test";
+import { CATEGORIES } from "./support/dataset";
 
 // The desktop menu has its own header row: hover opens a panel, a mouse click leaves it alone, touch and keyboard
 // toggle it. Every category offers the way to its collective page.
-// Seed: Sofas > Living Room Sofas (> Corner Sofas, Straight Sofas), Sofa Beds.
+// Seed: Moods > Calm (> Silence, Breath, Rain outside the window), Joy; next to it Occasions.
 
+const { menu_root: ROOT, menu_branch: BRANCH, menu_leaf: LEAF, menu_sibling: SIBLING, menu_other_root: NEIGHBOUR } = CATEGORIES;
 const trigger = (page: Page, name: string) => page.locator("header").getByRole("button", { name, exact: true });
 const panel = (page: Page) => page.locator('[data-slot="navigation-menu-viewport"]');
 
@@ -42,14 +44,14 @@ test.describe("with a mouse", () => {
       if (request.url().includes("parent_url_key")) requests.push(request.url());
     });
 
-    await trigger(page, "Sofas").hover();
-    await expect(trigger(page, "Sofas")).toHaveCSS("cursor", "pointer");
-    await expect(panel(page).getByRole("link", { name: "Corner Sofas" })).toBeVisible();
-    await expect(panel(page).getByRole("link", { name: "Sofa Beds" })).toBeVisible();
+    await trigger(page, ROOT.name).hover();
+    await expect(trigger(page, ROOT.name)).toHaveCSS("cursor", "pointer");
+    await expect(panel(page).getByRole("link", { name: LEAF.name })).toBeVisible();
+    await expect(panel(page).getByRole("link", { name: SIBLING.name, exact: true })).toBeVisible();
     expect(requests).toHaveLength(1);
-    expect(requests[0]).toContain("parent_url_key=sofas");
+    expect(requests[0]).toContain(`parent_url_key=${ROOT.url_key}`);
 
-    const row = await trigger(page, "Sofas").boundingBox();
+    const row = await trigger(page, ROOT.name).boundingBox();
     const top = await panel(page).boundingBox();
     expect(top!.y - (row!.y + row!.height)).toBeLessThanOrEqual(1);
   });
@@ -58,12 +60,12 @@ test.describe("with a mouse", () => {
     test(`a click ${wait} ms after arriving leaves the panel open`, async ({ page }) => {
       await open_home(page);
       const url = page.url();
-      await trigger(page, "Sofas").hover();
+      await trigger(page, ROOT.name).hover();
       await page.waitForTimeout(wait);
       await page.mouse.down();
       await page.mouse.up();
       await page.waitForTimeout(400);
-      await expect(trigger(page, "Sofas")).toHaveAttribute("data-state", "open");
+      await expect(trigger(page, ROOT.name)).toHaveAttribute("data-state", "open");
       await expect(panel(page)).toBeVisible();
       expect(page.url()).toBe(url);
     });
@@ -72,34 +74,34 @@ test.describe("with a mouse", () => {
   for (const ms of [200, 500, 1000]) {
     test(`the way to the first link keeps the panel (${ms} ms)`, async ({ page }) => {
       await open_home(page);
-      await trigger(page, "Sofas").hover();
-      const link = panel(page).getByRole("link", { name: "Living Room Sofas" });
+      await trigger(page, ROOT.name).hover();
+      const link = panel(page).getByRole("link", { name: BRANCH.name, exact: true });
       await expect(link).toBeVisible();
       const box = await link.boundingBox();
-      await glide(page, await center(page, "Sofas"), { x: box!.x + 20, y: box!.y + box!.height / 2 }, ms);
+      await glide(page, await center(page, ROOT.name), { x: box!.x + 20, y: box!.y + box!.height / 2 }, ms);
       await page.waitForTimeout(300);
-      await expect(trigger(page, "Sofas")).toHaveAttribute("data-state", "open");
+      await expect(trigger(page, ROOT.name)).toHaveAttribute("data-state", "open");
       await expect(link).toBeVisible();
     });
   }
 
   test("a quick pass over the neighbouring trigger does not switch the panel", async ({ page }) => {
     await open_home(page);
-    await trigger(page, "Sofas").hover();
-    await expect(panel(page).getByRole("link", { name: "Sofa Beds" })).toBeVisible();
+    await trigger(page, ROOT.name).hover();
+    await expect(panel(page).getByRole("link", { name: SIBLING.name, exact: true })).toBeVisible();
     // Direct moves: a timed path would wait on the neighbour longer than the 120 ms it takes to switch on purpose.
-    const neighbour = await center(page, "Chairs");
+    const neighbour = await center(page, NEIGHBOUR.name);
     await page.mouse.move(neighbour.x, neighbour.y);
     await page.mouse.move(neighbour.x, neighbour.y + 70);
     await page.waitForTimeout(300);
-    await expect(trigger(page, "Sofas")).toHaveAttribute("data-state", "open");
-    await expect(panel(page).getByRole("link", { name: "Sofa Beds" })).toBeVisible();
+    await expect(trigger(page, ROOT.name)).toHaveAttribute("data-state", "open");
+    await expect(panel(page).getByRole("link", { name: SIBLING.name, exact: true })).toBeVisible();
   });
 
   test("moving to another trigger switches the panel without a blink", async ({ page }) => {
     await open_home(page);
-    await trigger(page, "Sofas").hover();
-    await expect(panel(page).getByRole("link", { name: "Sofa Beds" })).toBeVisible();
+    await trigger(page, ROOT.name).hover();
+    await expect(panel(page).getByRole("link", { name: SIBLING.name, exact: true })).toBeVisible();
     await page.evaluate(() => {
       const store = window as unknown as { __gone: number };
       store.__gone = 0;
@@ -110,30 +112,30 @@ test.describe("with a mouse", () => {
       };
       requestAnimationFrame(tick);
     });
-    await trigger(page, "Chairs").hover();
-    await expect(trigger(page, "Chairs")).toHaveAttribute("data-state", "open");
+    await trigger(page, NEIGHBOUR.name).hover();
+    await expect(trigger(page, NEIGHBOUR.name)).toHaveAttribute("data-state", "open");
     await page.waitForTimeout(200);
     expect(await page.evaluate(() => (window as unknown as { __gone: number }).__gone)).toBe(0);
   });
 
   test("the panel leads to the collective category", async ({ page }) => {
     await open_home(page);
-    await trigger(page, "Sofas").hover();
-    await panel(page).getByRole("link", { name: "View all in Sofas" }).click();
-    await expect(page).toHaveURL(/\/catalog\/sofas$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Sofas" })).toBeVisible();
+    await trigger(page, ROOT.name).hover();
+    await panel(page).getByRole("link", { name: `View all in ${ROOT.name}` }).click();
+    await expect(page).toHaveURL(new RegExp(`/catalog/${ROOT.url_key}$`));
+    await expect(page.getByRole("heading", { level: 1, name: ROOT.name })).toBeVisible();
     await expect(panel(page)).toHaveCount(0);
   });
 });
 
 test("the keyboard toggles the panel", async ({ page }) => {
   await open_home(page);
-  await trigger(page, "Sofas").focus();
+  await trigger(page, ROOT.name).focus();
   await page.keyboard.press("Enter");
-  await expect(trigger(page, "Sofas")).toHaveAttribute("data-state", "open");
-  await expect(panel(page).getByRole("link", { name: "View all in Sofas" })).toBeVisible();
+  await expect(trigger(page, ROOT.name)).toHaveAttribute("data-state", "open");
+  await expect(panel(page).getByRole("link", { name: `View all in ${ROOT.name}` })).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(trigger(page, "Sofas")).toHaveAttribute("data-state", "closed");
+  await expect(trigger(page, ROOT.name)).toHaveAttribute("data-state", "closed");
 });
 
 test.describe("on a tablet", () => {
@@ -141,11 +143,11 @@ test.describe("on a tablet", () => {
 
   test("a tap toggles the panel", async ({ page }) => {
     await open_home(page);
-    await trigger(page, "Sofas").tap();
-    await expect(trigger(page, "Sofas")).toHaveAttribute("data-state", "open");
-    await expect(panel(page).getByRole("link", { name: "View all in Sofas" })).toBeVisible();
-    await trigger(page, "Sofas").tap();
-    await expect(trigger(page, "Sofas")).toHaveAttribute("data-state", "closed");
+    await trigger(page, ROOT.name).tap();
+    await expect(trigger(page, ROOT.name)).toHaveAttribute("data-state", "open");
+    await expect(panel(page).getByRole("link", { name: `View all in ${ROOT.name}` })).toBeVisible();
+    await trigger(page, ROOT.name).tap();
+    await expect(trigger(page, ROOT.name)).toHaveAttribute("data-state", "closed");
   });
 });
 
@@ -156,12 +158,12 @@ test.describe("on a phone", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Menu" }).click();
     const sheet = page.getByRole("dialog");
-    await sheet.getByRole("button", { name: "Sofas" }).click();
-    await expect(sheet.getByRole("link", { name: "View all in Sofas" })).toHaveAttribute("href", /\/catalog\/sofas$/);
+    await sheet.getByRole("button", { name: ROOT.name }).click();
+    await expect(sheet.getByRole("link", { name: `View all in ${ROOT.name}` })).toHaveAttribute("href", new RegExp(`/catalog/${ROOT.url_key}$`));
 
-    await sheet.getByRole("button", { name: "Living Room Sofas" }).click();
-    await sheet.getByRole("link", { name: "View all in Living Room Sofas" }).click();
-    await expect(page).toHaveURL(/\/catalog\/living-room-sofas$/);
+    await sheet.getByRole("button", { name: BRANCH.name, exact: true }).click();
+    await sheet.getByRole("link", { name: `View all in ${BRANCH.name}` }).click();
+    await expect(page).toHaveURL(new RegExp(`/catalog/${BRANCH.url_key}$`));
     await expect(sheet).toBeHidden();
   });
 });

@@ -7,20 +7,20 @@ import { menu_fits_top_row } from "./menu-layout";
 
 describe("menu_fits_top_row", () => {
   it("keeps a short list in the top row", () => {
-    expect(menu_fits_top_row(["Chairs", "Sofas"], 3)).toBe(true);
-    expect(menu_fits_top_row(["Chairs", "Sofas", "Office"], 3)).toBe(true);
+    expect(menu_fits_top_row(["Toys", "Games"], 3)).toBe(true);
+    expect(menu_fits_top_row(["Toys", "Games", "Office"], 3)).toBe(true);
   });
 
   it("moves a longer list to its own row", () => {
-    expect(menu_fits_top_row(["Chairs", "Sofas", "Office", "Outdoor"], 3)).toBe(false);
+    expect(menu_fits_top_row(["Toys", "Games", "Office", "Outdoor"], 3)).toBe(false);
   });
 
   it("follows the configured limit", () => {
-    expect(menu_fits_top_row(["Chairs", "Sofas", "Office", "Outdoor"], 4)).toBe(true);
+    expect(menu_fits_top_row(["Toys", "Games", "Office", "Outdoor"], 4)).toBe(true);
   });
 
   it("never shares the row with a limit of 0", () => {
-    expect(menu_fits_top_row(["Chairs"], 0)).toBe(false);
+    expect(menu_fits_top_row(["Toys"], 0)).toBe(false);
     expect(menu_fits_top_row([], 0)).toBe(false);
   });
 

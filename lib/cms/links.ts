@@ -3,10 +3,11 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import type { CmsButtonLook, CmsLink } from "@entirius/storefront-sdk/cms";
-import { link_target } from "@/lib/url-keys";
+import { is_absolute_link, link_target, parse_internal, shop_path } from "@/lib/url-keys";
 
 // `internal` is what the CMS editor saves (`custom_buttons[].type`), with the CMS link convention in `url`:
-// `/p/<url_key>` product, `/c/<url_key>` category, anything else a CMS page route. The other types are explicit
+// `/p/<url_key>` product, `/c/<url_key>` category, the whole route (`/product/<url_key>`, `/catalog/<url_key>`),
+// either with a country profile prefix (`/pl/...`), anything else a CMS page route. The other types are explicit
 // targets.
 export type CmsButtonType = "internal" | "catalog" | "product" | "cms" | "external";
 
@@ -15,12 +16,12 @@ const LOOKS = new Set<string>(["default", "leading", "destructive", "outline", "
 
 // CMS link convention → storefront route (the country prefix comes from <Link>).
 function resolve_internal(url: string): string {
-  const path = url.startsWith("/") ? url : `/${url}`;
-  const [, prefix, key] = path.match(/^\/(p|c)\/?([^/?#]*)/) ?? [];
-  if (prefix === "p" && key) return `/product/${key}`;
+  if (is_absolute_link(url)) return url;
+  const parsed = parse_internal(url);
   // `/c/` with no key has no catalog root to land on — the home page lists categories.
-  if (prefix === "c") return key ? `/catalog/${key}` : "/";
-  return path;
+  if (parsed?.kind === "catalog" && !parsed.key) return "/";
+  if (parsed?.key) return `/${parsed.kind}/${parsed.key}${parsed.rest}`;
+  return shop_path(url);
 }
 
 // `key`: the active language's url key of the catalog / product the button points at (replaces the typed one).
@@ -28,7 +29,8 @@ export function resolve_cms_href(type: CmsButtonType, url: string, key?: string)
   switch (type) {
     case "internal": {
       const target = link_target(type, url);
-      return key && target ? `/${target.kind === "product" ? "product" : "catalog"}/${key}` : resolve_internal(url);
+      if (!key || !target) return resolve_internal(url);
+      return `/${target.kind}/${key}${parse_internal(url)?.rest ?? ""}`;
     }
     case "catalog":
       return `/catalog/${key ?? url}`;
@@ -52,14 +54,15 @@ export function cms_links(value: unknown, keys: ReadonlyMap<string, string>): Cm
     const kind: CmsButtonType = typeof type === "string" && TYPES.has(type) ? (type as CmsButtonType) : "internal";
     const target = link_target(kind, url);
     const href = resolve_cms_href(kind, url, target ? keys.get(`${target.kind}:${target.key}`) : undefined);
-    const external = kind === "external";
+    // An absolute address or a bare fragment is no shop path, whatever its type: it gets no profile prefix.
+    const external = kind === "external" || is_absolute_link(url);
     return [
       {
         label,
         href,
         external,
         // A bare "#fragment" is an in-page link (for example the cookie preferences marker): same tab.
-        new_tab: external && !url.startsWith("#"),
+        new_tab: kind === "external" && !url.startsWith("#"),
         look: typeof dye === "string" && LOOKS.has(dye) ? (dye as CmsButtonLook) : null,
       },
     ];

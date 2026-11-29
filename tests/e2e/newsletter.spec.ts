@@ -4,17 +4,17 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import app_config from "../../_CONFIG/app.config.json";
-import channels from "../../_CONFIG/channels.config.json";
 import { MARKETING_CONSENT, PRIVACY_CONSENT } from "./support/account";
 import { link_path, mail } from "./support/mail";
+import { CHANNEL, CHANNEL_KEYS, LANGUAGE, MAIL } from "./support/dataset";
 
 // The newsletter needs the channel's newsletter key (cookie `nl_key`, from API_NEWSLETTER_KEY). The UI tests answer
 // the subscription themselves; the end-to-end tests go through the backend and the confirmation mail, and are skipped
 // when the channel has no key.
 
 const SUBSCRIBE = /\/agreements\/v2\/[^/]+\/newsletter\/subscribe\//;
-const MAIL_SUBJECT = "Newsletter Signup Confirmation";
-const has_key = !!(channels as Record<string, { API_NEWSLETTER_KEY?: string }>)["default-europe"]?.API_NEWSLETTER_KEY;
+const MAIL_SUBJECT = MAIL.newsletter;
+const has_key = !!CHANNEL_KEYS.API_NEWSLETTER_KEY;
 
 async function with_key(page: Page) {
   const host = new URL(app_config.SITE_URL).hostname;
@@ -46,7 +46,7 @@ test("the footer form asks for a valid address and the consent, then sends both 
   await form.locator("[data-newsletter-consent]").getByRole("checkbox").check();
   await form.getByRole("button", { name: "Subscribe" }).click();
   await expect(page.locator("footer [data-newsletter-sent]")).toContainText("Almost done");
-  expect(sent).toEqual({ key, body: { email: "ann@example.com", language: "en" } });
+  expect(sent).toEqual({ key, body: { email: "ann@example.com", language: LANGUAGE } });
 });
 
 test("the consent links to the privacy page the agreement definition names", async ({ page }) => {
@@ -66,7 +66,7 @@ test("a link without a token or with a broken one says it does not work", async 
 });
 
 test("a visitor subscribes in the footer, confirms from the mail and unsubscribes", async ({ page, request }) => {
-  test.skip(!has_key, "channel default-europe has no API_NEWSLETTER_KEY");
+  test.skip(!has_key, `channel ${CHANNEL} has no API_NEWSLETTER_KEY`);
   const email = `e2e-newsletter-${Date.now()}@example.com`;
 
   await page.goto("/");
@@ -90,7 +90,7 @@ test("a visitor subscribes in the footer, confirms from the mail and unsubscribe
 });
 
 test("a new customer can sign up for the newsletter when registering", async ({ page, request }) => {
-  test.skip(!has_key, "channel default-europe has no API_NEWSLETTER_KEY");
+  test.skip(!has_key, `channel ${CHANNEL} has no API_NEWSLETTER_KEY`);
   const email = `e2e-newsletter-signup-${Date.now()}@example.com`;
   const password = "E2e-Signup-2026!";
 

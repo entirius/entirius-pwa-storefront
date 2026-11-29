@@ -19,6 +19,10 @@ const to_items = (items: Record<string, CartItem>) =>
 //                        cart was ordered) drop cid and create a new one
 // - cid + empty local -> DELETE /carts/{cid}/    (clear cid)
 // v2 carts are otherwise immutable; /items/ is the only update path.
+// The cart keeps a language (names of its shipping and payment methods, messages, order data). The page's goes in
+// the body of every create and items PATCH: the backend changes the stored language in the same write, so a visitor
+// who switches language, any number of times, keeps the cart and its lines. A backend that predates the field
+// ignores it (its request schemas set no `extra` policy).
 export const cart_query = (
   api: Api,
   access: COOKIE_ACCESS,
@@ -33,8 +37,9 @@ export const cart_query = (
   staleTime: 0,
   queryFn: async () => {
     const cid = access.get("cid");
+    const language = access.get("lg") ?? undefined;
     const list = to_items(items);
-    const body = JSON.stringify({ items: list, currency_code: currency });
+    const body = JSON.stringify({ items: list, currency_code: currency, language_code: language });
 
     if (list.length === 0) {
       if (cid) {

@@ -5,9 +5,10 @@
 import { expect, test } from "@playwright/test";
 import { PRIVACY_CONSENT } from "./support/account";
 import { link_path, mail } from "./support/mail";
+import { MAIL } from "./support/dataset";
 
 // Registration with the e-mail confirmation, as a customer goes through it: the
-// form in the account sheet, the "Signup Confirmation" mail, its link to
+// form in the account sheet, the signup confirmation mail, its link to
 // /user-handler, then signing in.
 
 const PASSWORD = "E2e-Signup-2026!";
@@ -27,7 +28,7 @@ test("a new customer registers, confirms the e-mail and signs in", async ({ page
   await sheet.getByRole("button", { name: "Create account" }).click();
   await expect(sheet.getByText("Account created — check your email to confirm, then sign in.")).toBeVisible();
 
-  const path = link_path(await mail(request, email, "Signup Confirmation"), "user-handler");
+  const path = link_path(await mail(request, email, MAIL.signup), "user-handler");
   expect(path, "activation link in the mail").not.toBeNull();
   await page.goto(path!);
   await expect(page.getByRole("heading", { name: "Verification complete" })).toBeVisible();

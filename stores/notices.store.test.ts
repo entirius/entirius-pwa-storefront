@@ -20,14 +20,14 @@ describe("notices", () => {
 
   it("replaces the same message instead of stacking it", () => {
     const first = notify({ message: "wishlist.added" });
-    notify({ message: "catalog.quick_add_failed", params: { name: "Sofa" } });
+    notify({ message: "catalog.quick_add_failed", params: { name: "Toy" } });
     const second = notify({ message: "wishlist.added" });
     expect(second).not.toBe(first);
     expect(messages()).toEqual(["catalog.quick_add_failed", "wishlist.added"]);
   });
 
   it("keeps the same message with other parameters apart", () => {
-    notify({ message: "catalog.quick_add_failed", params: { name: "Sofa" } });
+    notify({ message: "catalog.quick_add_failed", params: { name: "Toy" } });
     notify({ message: "catalog.quick_add_failed", params: { name: "Chair" } });
     expect(useNotices.getState().notices).toHaveLength(2);
   });
