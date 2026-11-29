@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-29
+
 ### Changed
 
 - The E2E specs run against the demo shop of zeno's test package (Słoik Chwil, channel `sloik-pl`, the `default` and
