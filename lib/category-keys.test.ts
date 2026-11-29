@@ -7,15 +7,15 @@ import { make_static_access } from "@/API/access/api.static-access";
 import { create_api } from "@/API/api.context";
 import { localize_category_keys } from "./category-keys";
 
-const CHAIRS = { en: "toys", pl: "zabawki" };
-const SOFAS = { en: "games", pl: "gry" };
+const TOYS = { en: "toys", pl: "zabawki" };
+const GAMES = { en: "games", pl: "gry" };
 
 // A categories endpoint that, like the real one, finds a key only in the language asked for.
 function stub_api() {
   const fetch = vi.fn(async (url: string | URL) => {
     const q = new URL(String(url)).searchParams;
     const language = q.get("language")!;
-    const results = [CHAIRS, SOFAS]
+    const results = [TOYS, GAMES]
       .filter((keys) => q.getAll("url_key").includes(keys[language as "en" | "pl"]))
       .map((keys) => ({ url_key: keys[language as "en" | "pl"], url_keys: keys }));
     return Response.json({ results });

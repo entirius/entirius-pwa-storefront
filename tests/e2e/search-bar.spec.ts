@@ -77,7 +77,7 @@ test.skip("with the menu in the top row the results start under it, and the fiel
   const field = (await page.getByRole("search").boundingBox())!;
   const logo = (await header(page).getByRole("link", { name: /home$/ }).boundingBox())!;
   expect(field.x).toBeGreaterThanOrEqual(logo.x + logo.width);
-  await expect(header(page).getByRole("button", { name: "Sofas", exact: true })).toBeVisible();
+  await expect(header(page).getByRole("button", { name: MENU_ROOTS[0], exact: true })).toBeVisible();
   const top = await page.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]');
     const panel = dialog?.querySelector(":scope > div:last-child");

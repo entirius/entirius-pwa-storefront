@@ -11,10 +11,10 @@ import { CATEGORIES, PRODUCTS, catalog_path } from "./support/dataset";
 
 const WISHLIST_WRITE = /\/accounts\/v1\/[^/]+\/wishlist\/product\//;
 const STOCK = /\/matrix\/v2\/[^/]+\/stock\//;
-const SOFA = PRODUCTS.simple.name;
+const PRODUCT_NAME = PRODUCTS.simple.name;
 
 const tile_of_product = (page: Page) =>
-  page.locator("[data-product-tile]", { hasText: SOFA });
+  page.locator("[data-product-tile]", { hasText: PRODUCT_NAME });
 
 test("saving to the wishlist says so and opens the list", async ({ page }) => {
   await page.goto(catalog_path(CATEGORIES.listing));
@@ -24,7 +24,7 @@ test("saving to the wishlist says so and opens the list", async ({ page }) => {
   await expect(saved).toBeVisible();
   await saved.getByRole("button", { name: "View wishlist" }).click();
 
-  await expect(page.getByRole("dialog", { name: "Wishlist" })).toContainText(SOFA);
+  await expect(page.getByRole("dialog", { name: "Wishlist" })).toContainText(PRODUCT_NAME);
   await expect(saved).toBeHidden();
 });
 
@@ -56,11 +56,11 @@ test("a failed quick add says so and leaves the cart as it was", async ({ page }
   await page.goto(catalog_path(CATEGORIES.listing));
   await page.route(STOCK, (route) => route.abort());
 
-  await tile_of_product(page).getByRole("button", { name: `Add ${SOFA} to cart` }).click();
+  await tile_of_product(page).getByRole("button", { name: `Add ${PRODUCT_NAME} to cart` }).click();
 
   await expect(
-    page.getByRole("alert").filter({ hasText: `Couldn’t add ${SOFA} to cart. Please try again.` }),
+    page.getByRole("alert").filter({ hasText: `Couldn’t add ${PRODUCT_NAME} to cart. Please try again.` }),
   ).toBeVisible();
-  await expect(page.getByText(`${SOFA} added to cart`)).toBeHidden();
+  await expect(page.getByText(`${PRODUCT_NAME} added to cart`)).toBeHidden();
   await expect(page.locator("header").getByRole("link", { name: "Cart", exact: true })).toBeVisible();
 });
