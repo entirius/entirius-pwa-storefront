@@ -176,11 +176,15 @@ All notable changes to this project are documented here. The format follows
   prefix typed in the CMS is not doubled. An absolute address (`https://…`, `mailto:`, `tel:`), a bare `#fragment` or
   a protocol-relative one is left as it is and gets no profile prefix, and `/pl//host` stays a path of the shop
   instead of turning into a link to another site.
-- The cart follows the visitor's language: it is created in it, and a visitor who switches language keeps the same
-  cart (lines, discount codes, addresses, chosen methods) while only its stored language is changed, by one request
-  per cart and language that carries no lines, so shipping and payment method names, cart messages and the order's
+- The cart follows the visitor's language: it is created in it, and a visitor who switches language, as often as they
+  like, keeps the same cart (lines, discount codes, addresses, chosen methods) while its stored language is changed
+  in the same write as the sync of its lines, so shipping and payment method names, cart messages and the order's
   data come in the page's language. The method lists are asked with the page's language, and a visitor without a
-  language cookie sends no `language=null`.
+  language cookie sends no `language=null`. Method names in the page's language need a checkout backend with the v2
+  cart-language change (a cart that reports its `language_code`, an items update that stores it, method lists that
+  honour `?language=`; unreleased when this was written); with an older backend only new carts get the page language.
+- A CMS button with a scheme other than `http(s):`, `mailto:` or `tel:` (`javascript:`, `data:`) is a path of the shop,
+  not a link that runs.
 - The header no longer moves sideways between pages on a wide screen: a page that streams in is first no taller than
   the window, so the vertical scrollbar went away and came back on every navigation and the centred header and menu
   shifted by half its width (7.5 px at 2560 px). The scrollbar's room is now always kept (`scrollbar-gutter: stable`

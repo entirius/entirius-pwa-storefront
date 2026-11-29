@@ -13,37 +13,16 @@ type Api = ReturnType<typeof create_api>;
 const to_items = (items: Record<string, CartItem>) =>
   Object.values(items).map((i) => ({ sku: i.sku, quantity: i.quantity }));
 
-// One try per cart and language: an answer that keeps the old language or an error is left alone, not looped on.
-const language_tried = new Set<string>();
-
-// The cart answered in another language than the page's: say the page's, alone. The body has no items (a PATCH with
-// items replaces the lines: from a stale tab it would revert them). Awaited here, so it is the only write of the cart
-// at that moment. A failed PATCH leaves the cart as it was.
-async function follow_language(
-  api: Api,
-  cart: RawCart | undefined,
-  language: string | undefined,
-): Promise<RawCart | undefined> {
-  if (!language || !cart?.cart_id || !cart.language_code || cart.language_code === language) return cart;
-  const tried = `${cart.cart_id}:${language}`;
-  if (language_tried.has(tried)) return cart;
-  language_tried.add(tried);
-  const [error, response] = await api.FETCH_METHOD<RawCart>(API_CART_ITEMS_ROUTE, {
-    method: "PATCH",
-    body: JSON.stringify({ language_code: language }),
-  });
-  return error ? cart : response;
-}
-
 // Client-driven sync: the backend cart is a projection of the local cart.
 // - no cid            -> POST /carts/            (create), store cart_id in cid
 // - cid + items       -> PATCH /carts/{cid}/items/ (full-replace); on a 404 (e.g. the
 //                        cart was ordered) drop cid and create a new one
 // - cid + empty local -> DELETE /carts/{cid}/    (clear cid)
 // v2 carts are otherwise immutable; /items/ is the only update path.
-// The cart keeps a language (names of its shipping and payment methods, messages, order data). The POST carries the
-// page's; a cart that answers in another one (the visitor switched language) gets one more PATCH with only
-// `language_code`, which keeps its lines. A backend that sends no `language_code` is left alone.
+// The cart keeps a language (names of its shipping and payment methods, messages, order data). The page's goes in
+// the body of every create and items PATCH: the backend changes the stored language in the same write, so a visitor
+// who switches language, any number of times, keeps the cart and its lines. A backend that predates the field
+// ignores it (its request schemas set no `extra` policy).
 export const cart_query = (
   api: Api,
   access: COOKIE_ACCESS,
@@ -60,7 +39,7 @@ export const cart_query = (
     const cid = access.get("cid");
     const language = access.get("lg") ?? undefined;
     const list = to_items(items);
-    const body = JSON.stringify({ items: list, currency_code: currency });
+    const body = JSON.stringify({ items: list, currency_code: currency, language_code: language });
 
     if (list.length === 0) {
       if (cid) {
@@ -75,14 +54,14 @@ export const cart_query = (
         method: "PATCH",
         body,
       });
-      if (!error) return NORM_CART(await follow_language(api, response, language));
+      if (!error) return NORM_CART(response);
       if (error.status !== 404) throw new Error(error.message);
       access.delete?.("cid");
     }
 
     const [error, response] = await api.FETCH_METHOD<RawCart>(API_CART_ROUTE, {
       method: "POST",
-      body: JSON.stringify({ items: list, currency_code: currency, language_code: language }),
+      body,
     });
     if (error) throw new Error(error.message);
     const id = response?.cart_id;

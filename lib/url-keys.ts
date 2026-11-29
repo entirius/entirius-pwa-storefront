@@ -14,9 +14,10 @@ type Rows = { results?: { url_keys?: Record<string, string> }[] } | null;
 export type KeyKind = "catalog" | "product";
 export type LinkTarget = { kind: KeyKind; key: string };
 
-// An address the editor typed that leaves the shop's own routes alone: `https://…`, `//host`, `mailto:`, `#fragment`.
-// `//host`, `/\host` and `\\host` are protocol-relative: a browser takes them off the shop.
-const ABSOLUTE = /^([a-z][a-z0-9+.-]*:|[/\\]{2}|#)/i;
+// An address the editor typed that leaves the shop's own routes alone: `http(s):`, `mailto:`, `tel:`, `//host` and a
+// bare `#fragment`. `//host`, `/\host` and `\\host` are protocol-relative: a browser takes them off the shop. Any
+// other scheme (`javascript:`, `data:`) is no link: it stays a path of the shop.
+const ABSOLUTE = /^(https?:|mailto:|tel:|[/\\]{2}|#)/i;
 const PROFILES = Object.keys(countries).filter((profile) => profile !== DEFAULT_PROFILE);
 
 export function is_absolute_link(url: string): boolean {

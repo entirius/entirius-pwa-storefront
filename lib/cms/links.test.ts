@@ -73,6 +73,15 @@ describe("resolve_cms_href", () => {
     }
   });
 
+  it("turns an internal link with any other scheme into a path of the shop, never a script or a data address", () => {
+    expect(resolve_cms_href("internal", "javascript:alert(1)")).toBe("/javascript:alert(1)");
+    expect(resolve_cms_href("internal", "JavaScript:alert(1)")).toBe("/JavaScript:alert(1)");
+    expect(resolve_cms_href("internal", "data:text/html,<b>x</b>")).toBe("/data:text/html,<b>x</b>");
+    expect(resolve_cms_href("internal", "/pl/javascript:alert(1)")).toBe("/javascript:alert(1)");
+    const [link] = cms_links([{ url: "javascript:alert(1)", label: "x", type: "internal" }], new Map());
+    expect(link).toMatchObject({ href: "/javascript:alert(1)", external: false });
+  });
+
   it("builds explicit targets", () => {
     expect(resolve_cms_href("catalog", "toys")).toBe("/catalog/toys");
     expect(resolve_cms_href("product", "zero-g-recliner")).toBe("/product/zero-g-recliner");

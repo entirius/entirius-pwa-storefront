@@ -9,18 +9,18 @@ import { fill_address } from "./support/checkout";
 import { CHANNEL, DISCOUNT, METHODS, PRODUCTS, product_path } from "./support/dataset";
 
 // The cart keeps a language (the names of its methods, its messages, its order's data). A visitor who switches
-// language in the middle of checkout keeps the cart as it is - code, address, chosen method - and only its stored
-// language changes, by one request that carries no lines.
+// language in the middle of checkout, as often as they like, keeps the cart as it is - code, address, chosen method -
+// and its stored language follows: it travels with the sync's own items update.
 
 const CHECKOUT = `${app_config.API_BASE_URL}/api/checkout/v2/${CHANNEL}`;
 const KEY = (channels as Record<string, { API_CHECKOUT_KEY: string }>)[CHANNEL].API_CHECKOUT_KEY;
 
-test("switching language keeps the code and the chosen shipping method and changes only the cart's language", async ({
+test("switching language keeps the code and the chosen shipping method and follows the cart's language, both ways", async ({
   page,
   context,
   request,
 }) => {
-  const items_patches: { language_code?: string; items?: unknown }[] = [];
+  const items_patches: { language_code?: string; items?: unknown[] }[] = [];
   page.on("request", (req) => {
     if (req.method() === "PATCH" && /\/carts\/[^/]+\/items\/$/.test(req.url().split("?")[0])) {
       items_patches.push(JSON.parse(req.postData() ?? "{}"));
@@ -52,23 +52,27 @@ test("switching language keeps the code and the chosen shipping method and chang
   expect(before.cart.language_code).toBe("en");
   expect(before.names).toContain(METHODS.shipping);
   const method = before.cart.shipping_method.code;
-  expect(items_patches.some((body) => "language_code" in body)).toBe(false);
 
-  // Switch to Polish on the payment step.
-  await page.locator("header").getByRole("combobox", { name: "Language" }).click();
-  await page.getByRole("option", { name: "Polish" }).click();
-  await expect.poll(async () => (await read("pl")).cart.language_code).toBe("pl");
+  const switch_to = async (option: RegExp, language: string) => {
+    await page.locator("header").getByRole("combobox", { name: /^(Language|Język)$/ }).click();
+    await page.getByRole("option", { name: option }).click();
+    await expect.poll(async () => (await read(language)).cart.language_code).toBe(language);
+    const now = await read(language);
+    expect(now.cart.cart_id).toBe(before.cart.cart_id);
+    expect(now.cart.shipping_method.code).toBe(method);
+    expect(JSON.stringify(now.cart.discounts)).toContain(DISCOUNT.code);
+    expect(now.cart.addresses.billing_address.city).toBe(before.cart.addresses.billing_address.city);
+    expect(now.names.length).toBe(before.names.length);
+    // The language went with the sync's own write: the lines are in it.
+    const last = items_patches.at(-1);
+    expect(last?.language_code).toBe(language);
+    expect(last?.items).toHaveLength(1);
+    return now;
+  };
 
-  const after = await read("pl");
-  expect(after.cart.id ?? after.cart.cart_id).toBe(before.cart.id ?? before.cart.cart_id);
-  expect(after.cart.shipping_method.code).toBe(method);
-  expect(JSON.stringify(after.cart.discounts)).toContain(DISCOUNT.code);
-  expect(after.cart.addresses.billing_address.city).toBe(before.cart.addresses.billing_address.city);
-  expect(after.names).not.toContain(METHODS.shipping);
-  expect(after.names.length).toBe(before.names.length);
-
-  // Exactly one request changed the language, and it carried no lines.
-  await page.waitForTimeout(1500);
-  const language_patches = items_patches.filter((body) => "language_code" in body);
-  expect(language_patches).toEqual([{ language_code: "pl" }]);
+  const polish = await switch_to(/^Polish$/, "pl");
+  expect(polish.names).not.toContain(METHODS.shipping);
+  // And back: the cart is stored in English again, not left in the first switch's language.
+  const english = await switch_to(/^angielski$/i, "en");
+  expect(english.names).toEqual(before.names);
 });
