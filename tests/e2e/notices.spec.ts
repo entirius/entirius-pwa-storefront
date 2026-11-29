@@ -4,20 +4,21 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import { login, test_account } from "./support/account";
+import { CATEGORIES, PRODUCTS, catalog_path } from "./support/dataset";
 
 // Short notices under the header (stores/notices.store.ts). The failures are stubbed: the wishlist write of a
 // signed-in customer and the stock call of the "+" on a product tile.
 
 const WISHLIST_WRITE = /\/accounts\/v1\/[^/]+\/wishlist\/product\//;
 const STOCK = /\/matrix\/v2\/[^/]+\/stock\//;
-const SOFA = "Orion Command Sofa";
+const SOFA = PRODUCTS.simple.name;
 
-const sofa_tile = (page: Page) =>
+const tile_of_product = (page: Page) =>
   page.locator("[data-product-tile]", { hasText: SOFA });
 
 test("saving to the wishlist says so and opens the list", async ({ page }) => {
-  await page.goto("/catalog/sofas");
-  await sofa_tile(page).getByRole("button", { name: "Add to wishlist" }).click();
+  await page.goto(catalog_path(CATEGORIES.listing));
+  await tile_of_product(page).getByRole("button", { name: "Add to wishlist" }).click();
 
   const saved = page.getByRole("status").filter({ hasText: "Saved to your wishlist" });
   await expect(saved).toBeVisible();
@@ -28,8 +29,8 @@ test("saving to the wishlist says so and opens the list", async ({ page }) => {
 });
 
 test("a notice closes on Close", async ({ page }) => {
-  await page.goto("/catalog/sofas");
-  await sofa_tile(page).getByRole("button", { name: "Add to wishlist" }).click();
+  await page.goto(catalog_path(CATEGORIES.listing));
+  await tile_of_product(page).getByRole("button", { name: "Add to wishlist" }).click();
   const saved = page.getByRole("status").filter({ hasText: "Saved to your wishlist" });
   await saved.getByRole("button", { name: "Close" }).click();
   await expect(saved).toBeHidden();
@@ -42,8 +43,8 @@ test("a wishlist save the account refuses is undone and explained", async ({ pag
     route.request().method() === "GET" ? route.continue() : route.fulfill({ status: 500, json: {} }),
   );
 
-  await page.goto("/catalog/sofas");
-  const heart = sofa_tile(page).getByRole("button", { name: "Add to wishlist" });
+  await page.goto(catalog_path(CATEGORIES.listing));
+  const heart = tile_of_product(page).getByRole("button", { name: "Add to wishlist" });
   await heart.click();
 
   await expect(page.getByRole("alert").filter({ hasText: "Couldn’t update your wishlist. Please try again." })).toBeVisible();
@@ -52,10 +53,10 @@ test("a wishlist save the account refuses is undone and explained", async ({ pag
 });
 
 test("a failed quick add says so and leaves the cart as it was", async ({ page }) => {
-  await page.goto("/catalog/sofas");
+  await page.goto(catalog_path(CATEGORIES.listing));
   await page.route(STOCK, (route) => route.abort());
 
-  await sofa_tile(page).getByRole("button", { name: `Add ${SOFA} to cart` }).click();
+  await tile_of_product(page).getByRole("button", { name: `Add ${SOFA} to cart` }).click();
 
   await expect(
     page.getByRole("alert").filter({ hasText: `Couldn’t add ${SOFA} to cart. Please try again.` }),

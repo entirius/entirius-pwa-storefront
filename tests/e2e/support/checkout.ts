@@ -3,22 +3,21 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, type Page } from "@playwright/test";
-
-export const GUEST_EMAIL = "guest-e2e@example.com";
+import { COUNTRY, GUEST_EMAIL } from "./dataset";
 
 // The guest's address on the checkout address step. Typed in, not filled by the DEBUG "Fill test data" button, so
-// the specs hold with DEBUG_MODE off. Poland, not Germany: in July the backend served shipping methods for DE only.
+// the specs hold with DEBUG_MODE off. The channel delivers to Poland only.
 export async function fill_address(page: Page) {
   const form = page.locator("main form");
   await form.getByLabel("Email").fill(GUEST_EMAIL);
   await form.getByLabel("First name").fill("Anna");
   await form.getByLabel("Last name").fill("Tester");
   await form.getByLabel("Street and number").fill("Testowa 1");
-  await form.getByLabel("Postal code").fill("00-001");
-  await form.getByLabel("City").fill("Warsaw");
+  await form.getByLabel("Postal code").fill(COUNTRY.postcode);
+  await form.getByLabel("City").fill(COUNTRY.city);
   await form.getByRole("combobox", { name: "Country" }).click();
-  await page.getByRole("option", { name: "Poland" }).click();
+  await page.getByRole("option", { name: COUNTRY.name }).click();
   // Choosing the country pre-fills its dialling code.
-  await expect(form.getByRole("combobox", { name: "Code" })).toHaveText("+48");
+  await expect(form.getByRole("combobox", { name: "Code" })).toHaveText(COUNTRY.dialling_code);
   await form.getByLabel("Phone number").fill("600100200");
 }

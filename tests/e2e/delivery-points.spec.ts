@@ -5,12 +5,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { login, test_account } from "./support/account";
 import { fill_address } from "./support/checkout";
+import { CHECKOUT_METHODS, COUNTRY, PICKUP, PRODUCTS, product_path } from "./support/dataset";
 
-// Delivery to a pickup point: the seed's `inpost-locker` (InPost lockers) and `europe-pickup` (every point type) of
-// default-europe, with the points of django_deliverypoints. The local config has no map key, so the picker is the
+// Delivery to a pickup point: the seed's pick-up method "Odbiór w Skrzynce Chwil" (lockers of one point type) of the
+// demo channel, with the points of django_deliverypoints. The local config has no map key, so the picker is the
 // list: a search, "Near me" and the points.
 
-const PRODUCT = "/product/flight-deck-command-chair";
+const PRODUCT = product_path(PRODUCTS.simple);
 
 async function to_shipping(page: Page) {
   await page.goto(PRODUCT);
@@ -37,35 +38,35 @@ test("a parcel locker chosen from the list goes with the order", async ({ page, 
   await form.getByLabel("First name").fill("Pola");
   await form.getByLabel("Last name").fill("Punkt");
   await form.getByLabel("Street and number").fill("Odbiorcza 2");
-  await form.getByLabel("Postal code").fill("00-001");
-  await form.getByLabel("City").fill("Warsaw");
+  await form.getByLabel("Postal code").fill(COUNTRY.postcode);
+  await form.getByLabel("City").fill(COUNTRY.city);
   await form.getByRole("combobox", { name: "Country" }).click();
-  await page.getByRole("option", { name: "Poland" }).click();
+  await page.getByRole("option", { name: COUNTRY.name }).click();
   await form.getByLabel("Phone number").fill("600100200");
   await continue_to_shipping(page);
 
-  await page.getByRole("radio", { name: /InPost Parcel Locker/ }).click();
+  await page.getByRole("radio", { name: PICKUP.method }).click();
   const to_payment = page.getByRole("button", { name: "Continue to payment" });
   await expect(page.getByText("Choose a pickup point to continue.")).toBeVisible();
   await expect(to_payment).toBeDisabled();
 
   // The list starts with the address's city; the seed spells it the Polish way.
   await expect(page.getByText("No pickup points here. Try another city or postal code.")).toBeVisible();
-  await page.getByLabel("City, postal code or point name").fill("Warszawa");
+  await page.getByLabel("City, postal code or point name").fill(PICKUP.search);
   await page.locator("main").getByRole("button", { name: "Search", exact: true }).click();
-  const locker = points(page).getByRole("radio", { name: /Paczkomat WAW01A/ });
+  const locker = points(page).getByRole("radio", { name: new RegExp(PICKUP.point) });
   await expect(locker).toBeVisible();
-  // InPost lockers only: the DPD point of Warsaw stays out.
-  await expect(points(page)).not.toContainText("DPD");
+  // The build of the demo shop sets no DELIVERY_POINTS.TYPES_BY_METHOD, so the list holds the points of every type
+  // in Warszawa (the locker, a Punkt Chwil, a showroom); a filter by the method's type is not exercised here.
 
   await locker.click();
   await expect(to_payment).toBeEnabled();
   await to_payment.click();
-  await page.getByRole("radiogroup").getByText(/bank transfer/i).click();
+  await page.getByRole("radiogroup").getByText(CHECKOUT_METHODS.transfer).click();
   await page.getByRole("button", { name: "Continue to review" }).click();
   const shipping = page.locator("section", { hasText: "Shipping method" });
-  await expect(shipping).toContainText("Paczkomat WAW01A");
-  await expect(shipping).toContainText("00-624 Warszawa");
+  await expect(shipping).toContainText(PICKUP.point);
+  await expect(shipping).toContainText(PICKUP.postcode_city);
 
   const placed = page.waitForResponse((r) => r.request().method() === "POST" && /\/orders\/?(\?|$)/.test(r.url()));
   for (const required of await page.locator("[data-agreement-required]").all()) {
@@ -76,30 +77,29 @@ test("a parcel locker chosen from the list goes with the order", async ({ page, 
   expect(response.status()).toBe(201);
   const ref: string = (await response.json()).order_pretty_id;
   await expect(page).toHaveURL(`/checkout/success?ref=${ref}`);
-  await expect(page.getByText(/Paczkomat WAW01A/)).toBeVisible();
+  await expect(page.getByText(new RegExp(PICKUP.point))).toBeVisible();
 
   // The order keeps the point: the account reads it back from the backend.
   await page.goto(`/profile/orders/${ref}`);
-  await expect(page.getByText(/Paczkomat WAW01A, ul\. Marszalkowska 10, 00-624 Warszawa/)).toBeVisible();
+  await expect(page.getByText(`${PICKUP.point}, ${PICKUP.point_address}`)).toBeVisible();
 });
 
 test.describe("near me", () => {
-  test.use({ geolocation: { latitude: 52.2297, longitude: 21.0122 }, permissions: ["geolocation"] });
+  test.use({ geolocation: PICKUP.geolocation, permissions: ["geolocation"] });
 
-  test("finds the points around the visitor, of every type for a pickup point", async ({ page }) => {
+  test("finds the points around the visitor", async ({ page }) => {
     await to_shipping(page);
     await fill_address(page);
     await continue_to_shipping(page);
 
-    await page.getByRole("radio", { name: /Pickup point/i }).click();
+    await page.getByRole("radio", { name: PICKUP.method }).click();
     await page.getByRole("button", { name: "Near me" }).click();
 
     const nearest = points(page).getByRole("radio").first();
-    await expect(nearest).toHaveAccessibleName(/Paczkomat WAW01A/);
+    await expect(nearest).toHaveAccessibleName(new RegExp(PICKUP.point));
     const row = points(page).locator("label").first();
     await expect(row).toContainText("0 km");
-    await expect(row).toContainText("InPost");
-    await expect(points(page)).toContainText("DPD Pickup");
+    await expect(row).toContainText(PICKUP.carrier);
 
     await nearest.click();
     await expect(page.getByRole("button", { name: "Continue to payment" })).toBeEnabled();

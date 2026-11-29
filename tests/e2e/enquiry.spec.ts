@@ -3,15 +3,15 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test, type Page } from "@playwright/test";
-import channels from "../../_CONFIG/channels.config.json";
 import app_config from "../../_CONFIG/app.config.json";
+import { CHANNEL, CHANNEL_KEYS, CONTACT_FORMS, PRODUCTS, product_path } from "./support/dataset";
 
 // The enquiry form needs the channel's contact-forms key (cookie `cf_key`, from API_CONTACT_FORMS_KEY) and the
 // form type `product-enquiry` in the backend. The UI tests answer the contact-forms API themselves, so they
 // run on any backend; the last test posts for real and skips unless the channel is set up for it.
 
-const PRICED = "/product/docking-bay-chair";
-const UNPRICED = "/product/chief-engineers-custom-throne";
+const PRICED = product_path(PRODUCTS.other);
+const UNPRICED = product_path(PRODUCTS.unpriced);
 const FORM_TYPES = /\/contact-forms\/v2\/[^/]+\/form-types\//;
 const SUBMIT = /\/contact-forms\/v2\/[^/]+\/submit\/product-enquiry\//;
 
@@ -96,7 +96,7 @@ test("the submission carries the product, the consent and the page", async ({ pa
   expect(payload).toMatchObject({
     email: "ann@example.com",
     slug: "product-enquiry",
-    code: "ENT-C002",
+    code: PRODUCTS.other.sku,
     body: { name: "Ann Tester", consent_privacy_info: true },
   });
   expect(payload.body.page_url).toContain(PRICED);
@@ -116,9 +116,9 @@ test("a rejected submission shows an error and keeps the form", async ({ page })
 });
 
 test("the real backend accepts an enquiry", async ({ page, request }) => {
-  const key = (channels as Record<string, { API_CONTACT_FORMS_KEY?: string }>)["default-europe"]?.API_CONTACT_FORMS_KEY;
-  test.skip(!key, "channel default-europe has no API_CONTACT_FORMS_KEY");
-  const types = await request.get(`${app_config.API_BASE_URL}/api/contact-forms/v2/default-europe/form-types/`, {
+  const key = CHANNEL_KEYS.API_CONTACT_FORMS_KEY;
+  test.skip(!key, `channel ${CHANNEL} has no API_CONTACT_FORMS_KEY`);
+  const types = await request.get(`${CONTACT_FORMS}/form-types/`, {
     headers: { "X-API-KEY": key! },
   });
   const codes = types.ok() ? ((await types.json()).results as { code: string }[]).map((t) => t.code) : [];

@@ -3,17 +3,16 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test } from "@playwright/test";
-import channels from "../../_CONFIG/channels.config.json";
 import { fill_address } from "./support/checkout";
+import { CHANNEL_KEYS, CHECKOUT_METHODS, CURRENCY, GUEST_EMAIL, LANGUAGE, PRODUCTS, product_path } from "./support/dataset";
 
 // Guest checkout end to end: PDP → cart page → address → shipping → payment →
 // review → a real order on the backend → success page. Every run places an order
-// in the seeded `default-europe` channel. Amounts are not asserted.
+// in the seeded channel. Amounts are not asserted.
 
-const PRODUCT = { url: "/product/flight-deck-command-chair", name: "Flight Deck Command Chair" };
+const PRODUCT = { url: product_path(PRODUCTS.simple), name: PRODUCTS.simple.name };
 // The email marketing agreement is offered only with the channel's newsletter key (its double opt-in records it).
-const HAS_NEWSLETTER_KEY = !!(channels as Record<string, { API_NEWSLETTER_KEY?: string }>)["default-europe"]
-  ?.API_NEWSLETTER_KEY;
+const HAS_NEWSLETTER_KEY = !!CHANNEL_KEYS.API_NEWSLETTER_KEY;
 
 test("guest places an order with bank transfer", async ({ page, context }) => {
   await page.goto(PRODUCT.url);
@@ -40,19 +39,19 @@ test("guest places an order with bank transfer", async ({ page, context }) => {
   await page.getByRole("button", { name: "Continue to payment" }).click();
 
   // Payment: bank transfer, so no gateway redirect.
-  await page.getByRole("radiogroup").getByText(/bank transfer/i).click();
+  await page.getByRole("radiogroup").getByText(CHECKOUT_METHODS.transfer).click();
   await page.getByRole("button", { name: "Continue to review" }).click();
 
   // Review shows what the cart holds.
   await expect(page.getByText("Billing address")).toBeVisible();
   await expect(page.getByText("Anna Tester")).toBeVisible();
   await expect(page.locator("section", { hasText: "Shipping method" })).not.toContainText("Not selected");
-  await expect(page.locator("section", { hasText: "Payment method" })).toContainText(/bank transfer/i);
+  await expect(page.locator("section", { hasText: "Payment method" })).toContainText(CHECKOUT_METHODS.transfer);
 
   // The summary adds up: delivery has its own row, the total is the one of the cart.
   const summary_review = page.getByRole("complementary", { name: "Order summary" });
   await expect(summary_review).toContainText("Delivery");
-  await expect(summary_review).toContainText(/Total\s*€/);
+  await expect(summary_review).toContainText(new RegExp(`Total\\s*${CURRENCY}`));
 
   // The order needs the channel's mandatory agreements, worded by the backend (django_agreements), and the button
   // names the obligation to pay. Their links open the documents in a new tab.
@@ -93,14 +92,14 @@ test("guest places an order with bank transfer", async ({ page, context }) => {
   expect(recorded.status()).toBe(201);
   expect(recorded.url()).toContain(`/orders/${placed.order_id}/agreements/`);
   expect(recorded.request().postDataJSON()).toEqual({
-    email: "guest-e2e@example.com",
+    email: GUEST_EMAIL,
     slugs: ["terms-of-service", "privacy-policy"],
-    language: "en",
+    language: LANGUAGE,
   });
   if (HAS_NEWSLETTER_KEY) {
     const subscription = await subscribed;
     expect(subscription.status()).toBe(201);
-    expect(subscription.request().postDataJSON()).toEqual({ email: "guest-e2e@example.com", language: "en" });
+    expect(subscription.request().postDataJSON()).toEqual({ email: GUEST_EMAIL, language: LANGUAGE });
   }
   // Bank transfer: no gateway, no payment error.
   expect(placed).toMatchObject({ redirect_url: null, split_orders_pretty_ids: [] });
@@ -115,9 +114,9 @@ test("guest places an order with bank transfer", async ({ page, context }) => {
   // amount, the payment method and the delivery.
   const receipt = page.locator("[data-order-receipt]");
   await expect(receipt).toContainText(ref);
-  await expect(receipt).toContainText(/Amount to pay\s*€/);
-  await expect(receipt).toContainText("Bank Transfer");
-  await expect(receipt).toContainText("Europe Standard");
+  await expect(receipt).toContainText(new RegExp(`Amount to pay\\s*${CURRENCY}`));
+  await expect(receipt).toContainText(CHECKOUT_METHODS.transfer);
+  await expect(receipt).toContainText(CHECKOUT_METHODS.shipping);
   await expect(page.getByRole("button", { name: "Print / save the confirmation" })).toBeVisible();
   // A transfer shows a button that copies the payment details.
   await expect(receipt.getByRole("button", { name: "Copy payment details" })).toBeVisible();

@@ -4,6 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import { login, test_account } from "./support/account";
+import { CHECKOUT_METHODS, COUNTRY, PRODUCTS, product_path } from "./support/dataset";
 
 // Logged-in customer: login, profile, address book, token refresh, logout, an order. On the spec's own fixed
 // account (support/account.ts), reset first: no open cart, no saved address, the account's own names.
@@ -60,7 +61,7 @@ test("address book: add, edit, set default, delete", async ({ page }) => {
     await sheet.getByLabel("First name").fill(first);
     await sheet.getByLabel("Last name").fill("Tester");
     await sheet.getByLabel("Street and number").fill(street);
-    await sheet.getByLabel("Postal code").fill("00-001");
+    await sheet.getByLabel("Postal code").fill(COUNTRY.postcode);
     await sheet.getByLabel("City").fill("Warsaw");
     await sheet.getByLabel("Phone number").fill("500600700");
     await sheet.getByRole("button", { name: "Save address" }).click();
@@ -128,7 +129,7 @@ test("an invalid access token is refreshed transparently", async ({ page, contex
 
 test("cart requests carry the customer token after login", async ({ page }) => {
   await login(page, email);
-  await page.goto("/product/docking-bay-chair");
+  await page.goto(product_path(PRODUCTS.other));
   await page.getByRole("button", { name: "Add to cart" }).click();
   // The cart page syncs the backend cart.
   const cart_call = page.waitForResponse(
@@ -148,7 +149,7 @@ test("cart requests carry the customer token after login", async ({ page }) => {
 
 test("an order placed while logged in shows in my orders and its detail", async ({ page }) => {
   await login(page, email);
-  await page.goto("/product/flight-deck-command-chair");
+  await page.goto(product_path(PRODUCTS.simple));
   await page.getByRole("button", { name: "Add to cart" }).click();
   await page.locator("header").getByRole("link", { name: /^Cart, 1 item$/ }).click();
   await page.getByRole("complementary", { name: "Order summary" }).getByRole("link", { name: "Go to checkout" }).click();
@@ -159,17 +160,17 @@ test("an order placed while logged in shows in my orders and its detail", async 
   await form.getByLabel("First name").fill("Olga");
   await form.getByLabel("Last name").fill("Orders");
   await form.getByLabel("Street and number").fill("Zamowien 3");
-  await form.getByLabel("Postal code").fill("00-001");
+  await form.getByLabel("Postal code").fill(COUNTRY.postcode);
   await form.getByLabel("City").fill("Warsaw");
   await form.getByRole("combobox", { name: "Country" }).click();
-  await page.getByRole("option", { name: "Poland" }).click();
+  await page.getByRole("option", { name: COUNTRY.name }).click();
   await form.getByLabel("Phone number").fill("600100200");
   const to_shipping = page.getByRole("button", { name: "Continue to shipping" });
   await expect(to_shipping).toBeEnabled();
   await to_shipping.click();
   await page.getByRole("radiogroup").getByRole("radio").first().click();
   await page.getByRole("button", { name: "Continue to payment" }).click();
-  await page.getByRole("radiogroup").getByText(/bank transfer/i).click();
+  await page.getByRole("radiogroup").getByText(CHECKOUT_METHODS.transfer).click();
   await page.getByRole("button", { name: "Continue to review" }).click();
 
   const placed = page.waitForResponse(
@@ -194,7 +195,7 @@ test("an order placed while logged in shows in my orders and its detail", async 
   await card.click();
   await expect(page).toHaveURL(`/profile/orders/${ref}`);
   await expect(page.getByRole("heading", { name: `Order #${ref}` })).toBeVisible();
-  await expect(page.getByText("Flight Deck Command Chair")).toBeVisible();
+  await expect(page.getByText(PRODUCTS.simple.name)).toBeVisible();
   await expect(page.getByText("Olga Orders").first()).toBeVisible();
 
   // Same time on the card and the detail (v1 used to send a zone-less UTC time,

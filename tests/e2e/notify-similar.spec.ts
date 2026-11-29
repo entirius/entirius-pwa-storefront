@@ -3,17 +3,17 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test, type Page } from "@playwright/test";
-import channels from "../../_CONFIG/channels.config.json";
 import app_config from "../../_CONFIG/app.config.json";
+import { CATEGORIES, CHANNEL, CHANNEL_KEYS, CONTACT_FORMS, PRODUCTS, catalog_path, product_path } from "./support/dataset";
 
 // "Tell me when a similar product arrives" needs the channel's contact-forms key (cookie `cf_key`, from
 // API_CONTACT_FORMS_KEY) and the form type `notify-similar` in the backend. The UI tests answer the
 // contact-forms API themselves; the last test posts for real and skips unless the channel is set up for it.
-// Seeded: promenade-bench is sold out (stock 0), the category nightstands has no products.
+// Seeded: Stars over the desert is sold out (stock 0), the category Joy has no products of its own.
 
-const SOLD_OUT = "/product/promenade-bench";
-const IN_STOCK = "/product/docking-bay-chair";
-const EMPTY_CATEGORY = "/catalog/nightstands";
+const SOLD_OUT = product_path(PRODUCTS.sold_out);
+const IN_STOCK = product_path(PRODUCTS.other);
+const EMPTY_CATEGORY = catalog_path(CATEGORIES.empty);
 const FORM_TYPES = /\/contact-forms\/v2\/[^/]+\/form-types\//;
 const SUBMIT = /\/contact-forms\/v2\/[^/]+\/submit\/notify-similar\//;
 
@@ -47,7 +47,7 @@ test("an empty category offers the request, a category with products does not", 
   await page.goto(EMPTY_CATEGORY);
   await expect(page.locator("[data-catalog-empty] [data-notify-trigger]")).toBeVisible();
 
-  await page.goto("/catalog/chairs");
+  await page.goto(catalog_path(CATEGORIES.listing));
   await expect(page.locator('a[href^="/product/"]').first()).toBeVisible();
   await expect(page.locator("[data-notify-trigger]")).toHaveCount(0);
 });
@@ -93,9 +93,9 @@ test("the request carries the product, the note, the consent and the page", asyn
   expect(payload).toMatchObject({
     email: "ann@example.com",
     slug: "notify-similar",
-    code: "ENT-X002",
+    code: PRODUCTS.sold_out.sku,
     body: {
-      product_sku: "ENT-X002",
+      product_sku: PRODUCTS.sold_out.sku,
       product_name: expect.any(String),
       category: expect.any(String),
       note: "Something similar, not too big",
@@ -118,14 +118,14 @@ test("the empty category request names the category", async ({ page }) => {
     page.waitForRequest(SUBMIT),
     page.getByRole("button", { name: "Notify me", exact: true }).click(),
   ]);
-  expect(request.postDataJSON().body).toMatchObject({ category: "Nightstands" });
+  expect(request.postDataJSON().body).toMatchObject({ category: CATEGORIES.empty.name });
   expect(request.postDataJSON().code).toBeUndefined();
 });
 
 test("the real backend accepts a request", async ({ page, request }) => {
-  const key = (channels as Record<string, { API_CONTACT_FORMS_KEY?: string }>)["default-europe"]?.API_CONTACT_FORMS_KEY;
-  test.skip(!key, "channel default-europe has no API_CONTACT_FORMS_KEY");
-  const types = await request.get(`${app_config.API_BASE_URL}/api/contact-forms/v2/default-europe/form-types/`, {
+  const key = CHANNEL_KEYS.API_CONTACT_FORMS_KEY;
+  test.skip(!key, `channel ${CHANNEL} has no API_CONTACT_FORMS_KEY`);
+  const types = await request.get(`${CONTACT_FORMS}/form-types/`, {
     headers: { "X-API-KEY": key! },
   });
   const codes = types.ok() ? ((await types.json()).results as { code: string }[]).map((t) => t.code) : [];

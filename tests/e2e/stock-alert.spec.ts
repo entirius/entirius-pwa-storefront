@@ -4,23 +4,24 @@
 
 import { expect, test, type Page, type Route } from "@playwright/test";
 import app_config from "../../_CONFIG/app.config.json";
-import channels from "../../_CONFIG/channels.config.json";
 import { login, test_account } from "./support/account";
+import { CHANNEL, CHANNEL_KEYS, LANGUAGE, PRODUCTS, VARIANTS, product_path } from "./support/dataset";
 
 // "Tell me when it is back" needs the channel's stock-alerts key (cookie `sa_key`, from API_STOCK_ALERTS_KEY). The
 // UI tests set the cookie and answer the stock-alerts API and the stock themselves; the last test posts for real
 // and skips unless the channel has a key.
-// Seeded: captains-living-room-set has several series, Nebula (ENT-S002) among them; promenade-bench (ENT-X002, no
-// variants) is sold out.
+// Seeded: A hug is configurable by light colour and size; its Jar in rose (SC-DOM-001-S-ROZ) is sold out, the Jar in
+// amber is in stock; Stars over the desert (no variants) is sold out.
 
-const CONFIGURABLE = "/product/captains-living-room-set";
-const SOLD_OUT_SIZE = "ENT-S002";
-const SOLD_OUT = "/product/promenade-bench";
+const CONFIGURABLE = product_path(PRODUCTS.alerting);
+const SOLD_OUT_SIZE = VARIANTS.sold_out;
+const SOLD_OUT = product_path(PRODUCTS.sold_out);
 const SUBSCRIBE = /\/stock-alerts\/v2\/[^/]+\/subscriptions\/$/;
 const STOCK = /\/stock\/\?/;
 const EMAIL = "ann@example.com";
-const has_stock_alerts_key = !!(channels as Record<string, { API_STOCK_ALERTS_KEY?: string }>)["default-europe"]
-  ?.API_STOCK_ALERTS_KEY;
+// How the form names the sold-out variant: its options as the product page lists them.
+const SOLD_OUT_LABEL = "Light colour rose, Size Jar";
+const has_stock_alerts_key = !!CHANNEL_KEYS.API_STOCK_ALERTS_KEY;
 
 async function with_key(page: Page) {
   const host = new URL(app_config.SITE_URL).hostname;
@@ -51,10 +52,13 @@ async function subscriptions(page: Page, status: () => number) {
 }
 
 const form = (page: Page) => page.locator("form[data-stock-alert]");
-const sold_out_option = (page: Page) => page.getByRole("radio", { name: /Nebula Heritage/ });
+// The sold-out variant is the rose one of the Jar: a size is a pair of radios, light colour and size.
+const sold_out_option = (page: Page) => page.getByRole("radio", { name: /rose/ });
+const jar = (page: Page) => page.getByRole("radio", { name: /^Jar\b/ });
 
 async function choose_sold_out_size(page: Page) {
   await page.goto(CONFIGURABLE);
+  await jar(page).click();
   await sold_out_option(page).click();
   await expect(page).toHaveURL(new RegExp(`variant=${SOLD_OUT_SIZE}`));
   await expect(form(page)).toBeVisible();
@@ -80,13 +84,13 @@ for (const [project, viewport] of [
     });
 
     test("a sold-out size is selectable and shows the form", async ({ page }) => {
-      await page.goto(CONFIGURABLE);
+      await page.goto(`${CONFIGURABLE}?variant=${VARIANTS.in_stock}`);
       await expect(sold_out_option(page)).toBeEnabled();
       await expect(sold_out_option(page)).toHaveClass(/line-through/);
       await sold_out_option(page).click();
       await expect(form(page)).toBeVisible();
       await expect(form(page)).toHaveAttribute("data-stock-alert-state", "idle");
-      await expect(form(page)).toContainText("Series Nebula Heritage");
+      await expect(form(page)).toContainText(SOLD_OUT_LABEL);
       await expect(page.locator("[data-buy-area]").getByRole("button", { name: "Out of stock" })).toHaveCount(0);
     });
 
@@ -96,14 +100,14 @@ for (const [project, viewport] of [
       await fill(page);
       await submit(page);
       await expect(page.locator('[data-stock-alert-state="saved"] [role=status]')).toContainText(
-        "We will email you when Series Nebula Heritage is back.",
+        `We will email you when ${SOLD_OUT_LABEL} is back.`,
       );
       await expect(page.locator("[data-stock-alert-consent]")).toHaveCount(0);
       expect(posts).toHaveLength(1);
       expect(posts[0]).toMatchObject({
         email: EMAIL,
         sku: SOLD_OUT_SIZE,
-        language: "en",
+        language: LANGUAGE,
         country: expect.any(String),
         consent: true,
         consent_text: expect.stringContaining("I agree to get one email when this product is back in stock"),
@@ -187,6 +191,7 @@ test.describe("answers", () => {
     await stock(page, () => "all");
     await page.goto(CONFIGURABLE);
     await expect(page.locator('[data-stock-alert-state="choose"]')).toBeVisible();
+    await jar(page).click();
     await sold_out_option(page).click();
     await expect(form(page)).toBeVisible();
   });
@@ -198,22 +203,25 @@ test.describe("answers", () => {
     await fill(page);
     await submit(page);
     await expect(page.locator('[data-stock-alert-state="saved"]')).toBeVisible();
-    expect(posts[0]).toMatchObject({ sku: "ENT-X002" });
+    expect(posts[0]).toMatchObject({ sku: PRODUCTS.sold_out.sku });
   });
 
   test("keyboard only: from the picker to the saved state", async ({ page }) => {
     await stock(page, () => [SOLD_OUT_SIZE]);
     await subscriptions(page, () => 201);
-    await page.goto(`${CONFIGURABLE}?variant=ENT-C001`);
+    await page.goto(`${CONFIGURABLE}?variant=${VARIANTS.in_stock}`);
     // Hydrated and the stock has answered: the radios react to keys now.
     await expect(page.locator("[data-product-page]")).toHaveAttribute("data-stock", "in");
-    await page.getByRole("radio", { name: /Orion Collection/ }).focus();
+    await page.getByRole("radio", { name: /amber/ }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(sold_out_option(page)).toBeFocused();
     // Space checks the focused radio (a no-op when the arrow already did).
     await page.keyboard.press("Space");
     await expect(sold_out_option(page)).toBeChecked();
     await expect(form(page)).toBeVisible();
+    // The picker is two radio groups (light colour, size): the first Tab lands on the size group's chosen radio.
+    await page.keyboard.press("Tab");
+    await expect(jar(page)).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(form(page).getByRole("textbox", { name: "Email address" })).toBeFocused();
     await page.keyboard.type(EMAIL);
@@ -240,10 +248,10 @@ test.describe("answers", () => {
 
 test("without the key a sold-out size stays disabled and no form shows", async ({ page }) => {
   // The proxy sets the `sa_key` cookie from the channel's key on every visit: this case needs a channel without one.
-  test.skip(!!has_stock_alerts_key, "channel default-europe has an API_STOCK_ALERTS_KEY");
-  await stock(page, () => [SOLD_OUT_SIZE, "ENT-X002"]);
-  await page.goto(CONFIGURABLE);
-  await expect(page.getByRole("radio", { name: /Orion Collection/ })).toBeEnabled();
+  test.skip(!!has_stock_alerts_key, `channel ${CHANNEL} has an API_STOCK_ALERTS_KEY`);
+  await stock(page, () => [SOLD_OUT_SIZE, PRODUCTS.sold_out.sku]);
+  await page.goto(`${CONFIGURABLE}?variant=${VARIANTS.in_stock}`);
+  await expect(page.getByRole("radio", { name: /amber/ })).toBeEnabled();
   await expect(sold_out_option(page)).toBeDisabled();
   await page.goto(SOLD_OUT);
   await expect(page.locator("[data-buy-area]").getByRole("button", { name: "Out of stock" })).toBeDisabled();
@@ -252,7 +260,7 @@ test("without the key a sold-out size stays disabled and no form shows", async (
 
 // Live: the backend saves the request (plan 05 reads it back in the admin and the signup mail).
 test("the real backend saves a request", async ({ page }) => {
-  test.skip(!has_stock_alerts_key, "channel default-europe has no API_STOCK_ALERTS_KEY");
+  test.skip(!has_stock_alerts_key, `channel ${CHANNEL} has no API_STOCK_ALERTS_KEY`);
   await page.goto(SOLD_OUT);
   await fill(page);
   const [response] = await Promise.all([page.waitForResponse(SUBSCRIBE), submit(page)]);

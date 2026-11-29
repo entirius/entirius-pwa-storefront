@@ -3,9 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import app_config from "../../../_CONFIG/app.config.json";
-import channels from "../../../_CONFIG/channels.config.json";
-import { dummy_login_defaults } from "../../../utils/validation/auth.schema";
+import { ACCOUNTS, CHECKOUT, CHANNEL_KEYS, CURRENCY, LANGUAGE, MAIL } from "./dataset";
 import { link_path, mail, mail_count } from "./mail";
 
 // The customers of the specs. Signup is limited (accounts 6.0.2: 10 an hour per address, and every call of the
@@ -13,8 +11,6 @@ import { link_path, mail, mail_count } from "./mail";
 // - `test_account(name)`: a fixed customer per spec, `e2e-<name>@example.com`, signed up (and activated with the
 //   link of its signup mail, needs zeno `make mail`) only while it does not exist: on a fresh database, after a
 //   reseed;
-// - `demo_account()`: the demo customer of manual checks (the DEBUG login form's prefill); not in the seed, so it
-//   is signed up the same way when missing;
 // - `fresh_account()`: a new customer, for the one spec a fixed one cannot serve (the reset mail is limited to 3 an
 //   hour per e-mail).
 // What a spec changes stays on the account, so it starts by resetting it (`Reset`), never by cleaning up at its end:
@@ -22,20 +18,14 @@ import { link_path, mail, mail_count } from "./mail";
 // workers run specs side by side. A run signs up three customers: signup.spec and newsletter.spec through the form,
 // password.spec's reset through fresh_account().
 
-export const ACCOUNTS = `${app_config.API_BASE_URL}/api/accounts/v1/default-europe/customer`;
+export { ACCOUNTS };
 export const WISHLIST = ACCOUNTS.replace(/\/customer$/, "/wishlist/");
 // The register form's boxes are the backend's agreements for registration (their wording as the backend sends it).
 export const PRIVACY_CONSENT = /I have read and accept the Privacy Policy/;
 export const MARKETING_CONSENT = /I consent to receiving commercial information by email/;
 export const PASSWORD = "E2e-Account-2026!";
-export const DEMO_EMAIL = dummy_login_defaults.email;
 
-const CHECKOUT = `${app_config.API_BASE_URL}/api/checkout/v2/default-europe`;
-const CHECKOUT_KEY = (channels as Record<string, { API_CHECKOUT_KEY: string }>)["default-europe"].API_CHECKOUT_KEY;
-
-export function password_of(email: string) {
-  return email === DEMO_EMAIL ? dummy_login_defaults.password : PASSWORD;
-}
+const CHECKOUT_KEY = CHANNEL_KEYS.API_CHECKOUT_KEY;
 
 type Session = { headers: { Authorization: string }; customer_id: string };
 
@@ -56,7 +46,7 @@ const sessions = new Map<string, { at: number; session: Session }>();
 async function session(request: APIRequestContext, email: string): Promise<Session> {
   const kept = sessions.get(email);
   if (kept && Date.now() - kept.at < 4 * 60_000) return kept.session;
-  const fresh = await session_of(await tokens(request, email, password_of(email)));
+  const fresh = await session_of(await tokens(request, email, PASSWORD));
   sessions.set(email, { at: Date.now(), session: fresh });
   return fresh;
 }
@@ -74,14 +64,14 @@ export async function fresh_account(request: APIRequestContext, what: string): P
 }
 
 async function sign_up(request: APIRequestContext, email: string) {
-  const subject = "Signup Confirmation";
+  const subject = MAIL.signup;
   const earlier = await mail_count(request, email, subject);
   const signup = await request.post(`${ACCOUNTS}/signup/`, {
     data: {
       email,
-      password: password_of(email),
+      password: PASSWORD,
       agreements: { email: true, condition: true, newsletter: false },
-      language: "en",
+      language: LANGUAGE,
     },
   });
   expect(signup.ok(), await signup.text()).toBe(true);
@@ -105,7 +95,8 @@ async function reset(request: APIRequestContext, { headers, customer_id }: Sessi
     if (latest.status() === 404) break;
     expect(latest.ok(), await latest.text()).toBe(true);
     expect(closed, "open carts of the customer").toBeLessThan(20);
-    const close = await request.delete(`${CHECKOUT}/carts/${(await latest.json()).cart_id}/`, { headers: key });
+    // A cart bound to a customer is closed with the customer's token too (the key alone answers 404).
+    const close = await request.delete(`${CHECKOUT}/carts/${(await latest.json()).cart_id}/`, { headers: { ...key, ...headers } });
     expect(close.ok(), await close.text()).toBe(true);
   }
   if (what.addresses) {
@@ -140,13 +131,8 @@ export async function test_account(request: APIRequestContext, name: string, wha
   return ready(request, `e2e-${name}@example.com`, what, left_behind);
 }
 
-// The demo customer, reset.
-export async function demo_account(request: APIRequestContext, what: Reset = {}) {
-  return ready(request, DEMO_EMAIL, what);
-}
-
 async function ready(request: APIRequestContext, email: string, what: Reset, left_behind?: string): Promise<string> {
-  const password = password_of(email);
+  const password = PASSWORD;
   let answer = await tokens(request, email, password);
   if (answer.status() === 403 && left_behind) {
     const other = await tokens(request, email, left_behind);
@@ -189,7 +175,7 @@ export async function login(page: Page, email: string) {
     await expect(sheet.getByLabel("Email")).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
   await sheet.getByLabel("Email").fill(email);
-  await sheet.getByLabel("Password").fill(password_of(email));
+  await sheet.getByLabel("Password").fill(PASSWORD);
   await sheet.getByRole("button", { name: "Sign in", exact: true }).click();
   // Login waits for the cart merge (carts/latest/ is recomputed on every read, ~2 s while the whole
   // suite loads the backend) before it moves to the profile.
@@ -245,7 +231,7 @@ export async function save_customer_cart(
   const { headers } = await session(request, email);
   const cart = await request.post(`${CHECKOUT}/carts/`, {
     headers: { "x-api-key": CHECKOUT_KEY, ...headers },
-    data: { items, currency_code: "EUR" },
+    data: { items, currency_code: CURRENCY },
   });
   expect(cart.ok(), await cart.text()).toBe(true);
 }

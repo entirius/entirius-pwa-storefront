@@ -5,9 +5,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PASSWORD, fresh_account, login, restore_password, test_account } from "./support/account";
 import { link_path, mail } from "./support/mail";
+import app_config from "../../_CONFIG/app.config.json";
+import { LANGUAGE, MAIL } from "./support/dataset";
 
-// Forgotten and changed passwords: the "Forgot your password?" view of the account sheet, the "Password Reset
-// Confirmation" mail and its link to /reset-password, and the password card of the profile. The backend builds the
+// Forgotten and changed passwords: the "Forgot your password?" view of the account sheet, the password reset
+// mail and its link to /reset-password, and the password card of the profile. The backend builds the
 // reset link from RESET_PASSWORD_REDIRECT_URL. The reset runs on a new customer (the reset mail is limited to 3 an
 // hour per e-mail), the change on the spec's fixed account, which gets PASSWORD back at the end of the test (or at
 // the start of the next run, when one stopped half-way).
@@ -43,7 +45,7 @@ test("a customer resets a forgotten password from the mail and signs in with it"
   await expect(sheet.getByText(SENT)).toBeVisible();
   await expect(sheet.getByRole("heading", { name: "Sign in" })).toBeVisible();
 
-  const path = link_path(await mail(request, email, "Password Reset Confirmation"), "reset-password");
+  const path = link_path(await mail(request, email, MAIL.reset), "reset-password");
   expect(path, "reset link in the mail").not.toBeNull();
   await page.goto(path!);
   await expect(page.getByRole("heading", { name: "Set a new password" })).toBeVisible();
@@ -98,6 +100,8 @@ test("a signed-in customer changes the password in the profile", async ({ page, 
   await expect(card.getByText("Your password has been changed.")).toBeVisible();
 
   await context.clearCookies();
+  // The language cookie goes with the rest: the default profile answers in Polish without it.
+  await context.addCookies([{ name: "lg", value: LANGUAGE, url: app_config.SITE_URL }]);
   const sheet = await sign_in(page, email, PASSWORD);
   await expect(sheet.getByText("Incorrect email or password.")).toBeVisible();
   await sign_in(page, email, NEW_PASSWORD);
