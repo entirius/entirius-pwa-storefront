@@ -6,8 +6,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { make_static_access } from "./access/api.static-access";
 import { SESSION_REFRESH_PATH } from "@/lib/session";
 import { create_api } from "./api.context";
+import type { COOKIE_ACCESS } from "./api.d";
 import {
+  API_CART_ADDRESS_ROUTE,
+  API_CART_DISCOUNTS_ROUTE,
+  API_CART_ITEMS_ROUTE,
   API_CART_LATEST_ROUTE,
+  API_CART_PAYMENT_ROUTE,
+  API_CART_PAYMENT_SELECT_ROUTE,
+  API_CART_ROUTE,
+  API_CART_SHIPPING_ROUTE,
+  API_CART_SHIPPING_SELECT_ROUTE,
+  API_ORDER_AGREEMENTS_ROUTE,
+  API_ROUTES_POLICY,
+  API_USER_ADDRESSES_DEFAULTS_ROUTE,
+  API_USER_ADDRESSES_ROUTE,
+  API_USER_PROFILE_ROUTE,
+  API_WISHLIST_PRODUCT_ROUTE,
+  API_WISHLIST_ROUTE,
   API_CART_ORDERS_LIST_ROUTE,
   API_CART_ORDERS_ROUTE,
   API_CATEGORIES_ROUTE,
@@ -158,5 +174,90 @@ describe("token refresh around a logout", () => {
     }).catch(() => undefined);
     await api.FETCH_METHOD(API_CART_ORDERS_LIST_ROUTE);
     expect(refreshes()).toBe(1);
+  });
+});
+
+describe("FETCH_METHOD customer credentials", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  type Init = RequestInit & { headers?: Record<string, string> };
+  const capture = () => {
+    const fetch = vi.fn<(url: string | URL, init?: Init) => Promise<Response>>(async () => Response.json({}));
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  };
+  const cookies = (values: Record<string, string>): COOKIE_ACCESS => ({ get: (name) => values[name] ?? null });
+  const signed_in = { ch: "a", lg: "pl", cid: "cart1", uid: "7", ch_key: "k", at: "tok123" };
+  const guest = { ch: "a", lg: "pl", cid: "cart1", ch_key: "k" };
+
+  // Every route a signed-in customer calls with their token: the cart, its mutations, orders, the address book.
+  const customer_routes = [
+    API_CART_ROUTE,
+    API_CART_ITEMS_ROUTE,
+    API_CART_DISCOUNTS_ROUTE,
+    API_CART_ADDRESS_ROUTE,
+    API_CART_SHIPPING_ROUTE,
+    API_CART_SHIPPING_SELECT_ROUTE,
+    API_CART_PAYMENT_ROUTE,
+    API_CART_PAYMENT_SELECT_ROUTE,
+    API_CART_ORDERS_ROUTE,
+    API_CART_ORDERS_LIST_ROUTE,
+    API_ORDER_AGREEMENTS_ROUTE,
+    API_USER_PROFILE_ROUTE,
+    API_USER_ADDRESSES_ROUTE,
+    API_USER_ADDRESSES_DEFAULTS_ROUTE,
+    API_WISHLIST_ROUTE,
+    API_WISHLIST_PRODUCT_ROUTE,
+  ];
+
+  it.each(customer_routes)("%s sends the signed-in token as a Bearer", async (route) => {
+    const fetch = capture();
+    await create_api(cookies(signed_in)).FETCH_METHOD(route, { method: "PATCH" });
+    expect(fetch.mock.calls[0][1]?.headers?.Authorization).toBe("Bearer tok123");
+  });
+
+  it.each(customer_routes)("%s sends no Authorization header for a guest", async (route) => {
+    const fetch = capture();
+    const [error] = await create_api(cookies(guest)).FETCH_METHOD(route, { method: "PATCH" });
+    if (error) return expect(error.message).toMatch(/missing-route-param/);
+    const headers = fetch.mock.calls[0][1]?.headers ?? {};
+    expect(Object.keys(headers).map((name) => name.toLowerCase())).not.toContain("authorization");
+  });
+
+  it("refreshes the token and retries when selecting a shipping method answers 401", async () => {
+    vi.stubGlobal("window", {});
+    const fetch = vi.fn<(url: string | URL) => Promise<Response>>(async (url) =>
+      String(url) === SESSION_REFRESH_PATH ? Response.json({ ok: true }) : new Response(null, { status: 401 }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    await create_api(cookies(signed_in)).FETCH_METHOD(API_CART_SHIPPING_SELECT_ROUTE, { method: "PATCH" });
+    vi.unstubAllGlobals();
+    expect(fetch.mock.calls.filter(([url]) => String(url) === SESSION_REFRESH_PATH)).toHaveLength(1);
+  });
+
+  it("builds an Authorization header from the token as a Bearer even for a route that does not refresh", async () => {
+    const fetch = capture();
+    const policy = API_ROUTES_POLICY[API_CART_SHIPPING_SELECT_ROUTE] as { refresh_on?: number[] };
+    const refresh_on = policy.refresh_on;
+    delete policy.refresh_on;
+    try {
+      await create_api(cookies(signed_in)).FETCH_METHOD(API_CART_SHIPPING_SELECT_ROUTE, { method: "PATCH" });
+    } finally {
+      policy.refresh_on = refresh_on;
+    }
+    expect(fetch.mock.calls[0][1]?.headers?.Authorization).toBe("Bearer tok123");
+  });
+
+  it("never lets a route's Authorization header carry the raw token, whatever else the route sets", async () => {
+    const fetch = capture();
+    for (const [route, policy] of Object.entries(API_ROUTES_POLICY) as [string, { default_headers?: unknown[] }][]) {
+      const asks_token = policy.default_headers?.some(
+        (item) => Array.isArray(item) && item[0] === "Authorization",
+      );
+      if (!asks_token) continue;
+      fetch.mockClear();
+      await create_api(cookies(signed_in)).FETCH_METHOD(route);
+      expect(fetch.mock.calls[0][1]?.headers?.Authorization, route).toBe("Bearer tok123");
+    }
   });
 });

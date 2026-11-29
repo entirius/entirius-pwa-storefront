@@ -164,6 +164,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A signed-in customer can choose a shipping method: the request carried the raw access token instead of
+  `Bearer <token>` and, with no refresh policy, was never retried after an expired token. A route's `Authorization`
+  header is always a Bearer now, and the shipping selection refreshes the token like the rest of the checkout. Guests
+  still send no `Authorization` header.
 - The header no longer moves sideways between pages on a wide screen: a page that streams in is first no taller than
   the window, so the vertical scrollbar went away and came back on every navigation and the centred header and menu
   shifted by half its width (7.5 px at 2560 px). The scrollbar's room is now always kept (`scrollbar-gutter: stable`

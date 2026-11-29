@@ -274,9 +274,9 @@ export const API_ROUTES_POLICY = {
   },
   [API_CART_SHIPPING_SELECT_ROUTE]: {
     // PATCH /carts/{cart_id}/shipping/ { code } — select a shipping method.
-    // default_querys: ["language"],
-    // refresh_on: [401],
-    // optional_refresh: true,
+    default_querys: ["language"],
+    refresh_on: [401],
+    optional_refresh: true,
     default_headers: [
       ["x-api-key", "channel_checkout_key"],
       ["Authorization", "access_token"],
