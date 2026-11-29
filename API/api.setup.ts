@@ -223,6 +223,8 @@ export function create_fetch_engine(access: API_ACCESS) {
           continue;
         }
         const access_query = await getter();
+        // No value (a visitor without a `lg` cookie): no query, not `language=null`.
+        if (access_query == null) continue;
         querys.push([query, String(access_query)]);
       }
     }

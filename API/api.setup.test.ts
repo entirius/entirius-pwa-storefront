@@ -258,6 +258,14 @@ describe("FETCH_METHOD customer credentials", () => {
     }
   });
 
+  it("sends no language query for a visitor without a language, instead of language=null", async () => {
+    const fetch = capture();
+    await create_api(cookies({ ch: "a", cid: "c1", ch_key: "k" })).FETCH_METHOD(API_CART_SHIPPING_ROUTE);
+    await create_api(cookies({ ch: "a", cid: "c1", ch_key: "k", lg: "en" })).FETCH_METHOD(API_CART_PAYMENT_ROUTE);
+    expect(String(fetch.mock.calls[0][0])).not.toContain("language");
+    expect(String(fetch.mock.calls[1][0])).toMatch(/payment-methods\/\?language=en$/);
+  });
+
   it("never lets a route's Authorization header carry the raw token, whatever else the route sets", async () => {
     const fetch = capture();
     for (const [route, policy] of Object.entries(API_ROUTES_POLICY) as [string, { default_headers?: unknown[] }][]) {

@@ -13,10 +13,21 @@ type Api = ReturnType<typeof create_api>;
 const to_items = (items: Record<string, CartItem>) =>
   Object.values(items).map((i) => ({ sku: i.sku, quantity: i.quantity }));
 
-function set_cart(access: COOKIE_ACCESS, cid: string, language: string | undefined) {
-  access.set?.("cid", cid);
-  if (language) access.set?.("cl", language);
-  else access.delete?.("cl");
+// The cart answered in another language than the page's: say the page's, once, with the items unchanged. A failed
+// PATCH leaves the cart as it was; the next sync tries again.
+async function follow_language(
+  api: Api,
+  cart: RawCart | undefined,
+  list: { sku: string; quantity: number }[],
+  currency: string,
+  language: string | undefined,
+): Promise<RawCart | undefined> {
+  if (!language || !cart?.language_code || cart.language_code === language) return cart;
+  const [error, response] = await api.FETCH_METHOD<RawCart>(API_CART_ITEMS_ROUTE, {
+    method: "PATCH",
+    body: JSON.stringify({ items: list, currency_code: currency, language_code: language }),
+  });
+  return error ? cart : response;
 }
 
 // Client-driven sync: the backend cart is a projection of the local cart.
@@ -25,10 +36,9 @@ function set_cart(access: COOKIE_ACCESS, cid: string, language: string | undefin
 //                        cart was ordered) drop cid and create a new one
 // - cid + empty local -> DELETE /carts/{cid}/    (clear cid)
 // v2 carts are otherwise immutable; /items/ is the only update path.
-// The service names shipping and payment methods, messages and order lines in the language the cart was created
-// in (`language_code` of POST; the `?language=` of the later calls does not change it, and /items/ cannot). So the
-// visitor's language goes into the POST, the cookie `cl` remembers the cart's, and a cart made in another language
-// (the visitor switched, or it predates `cl`) is left behind for a new one with the same items.
+// The cart keeps a language (names of its shipping and payment methods, messages, order data). The POST carries the
+// page's; a cart that answers in another one (the visitor switched language) gets one more PATCH of its items with
+// `language_code`, which changes only that. A backend that sends no `language_code` is left alone.
 export const cart_query = (
   api: Api,
   access: COOKIE_ACCESS,
@@ -42,8 +52,8 @@ export const cart_query = (
   queryKey: ["cart", to_items(items), currency, authId] as const,
   staleTime: 0,
   queryFn: async () => {
+    const cid = access.get("cid");
     const language = access.get("lg") ?? undefined;
-    let cid = access.get("cid");
     const list = to_items(items);
     const body = JSON.stringify({ items: list, currency_code: currency });
 
@@ -55,19 +65,12 @@ export const cart_query = (
       return null;
     }
 
-    if (cid && (access.get("cl") ?? null) !== (language ?? null)) {
-      // Closed, not left open: it would stay the customer's latest cart.
-      await api.FETCH_METHOD(API_CART_ROUTE, { method: "DELETE" });
-      access.delete?.("cid");
-      cid = null;
-    }
-
     if (cid) {
       const [error, response] = await api.FETCH_METHOD<RawCart>(API_CART_ITEMS_ROUTE, {
         method: "PATCH",
         body,
       });
-      if (!error) return NORM_CART(response);
+      if (!error) return NORM_CART(await follow_language(api, response, list, currency, language));
       if (error.status !== 404) throw new Error(error.message);
       access.delete?.("cid");
     }
@@ -78,7 +81,7 @@ export const cart_query = (
     });
     if (error) throw new Error(error.message);
     const id = response?.cart_id;
-    if (id) set_cart(access, String(id), language);
+    if (id) access.set?.("cid", String(id));
     return NORM_CART(response);
   },
 });

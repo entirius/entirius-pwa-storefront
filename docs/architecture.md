@@ -311,10 +311,10 @@ Two patterns:
     sum), adopts its `cart_id` and closes the guest cart; on logout the cart leaves the device and comes back with
     the next login. On a 404 from the items PATCH (e.g. an order was placed from the cart and the customer
     left the payment gateway without paying) the sync drops `cid` and POSTs a new cart from the local items.
-    The service names the cart's shipping and payment methods, messages and order lines in the language the cart was
-    created in (`language_code` of the POST; `?language=` on later calls does not change it), so the POST carries
-    the `lg` cookie and the cookie `cl` records the cart's language: a visitor who switches language gets the old
-    cart closed and a new one with the same items.
+    The cart keeps a language (names of its shipping and payment methods, messages, order data): the POST carries
+    the `lg` cookie as `language_code`, and when a cart answers with another `language_code` the sync sends one more
+    items PATCH with the page's, which changes only the language (a backend that sends none is left alone). The method
+    lists are asked with `?language=` for display.
   - `app/.../catalog/.../_components/filters.store.ts` — co-located with catalog page, initializes from `URLSearchParams`
 
 ## Coding Standards
