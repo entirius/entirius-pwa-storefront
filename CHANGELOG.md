@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The E2E specs run against the demo shop of zeno's test package (Słoik Chwil, channel `sloik-pl`, the `default` and
+  `pl` profiles) instead of the Emporium dataset: every value of the dataset is in `tests/e2e/support/dataset.ts`,
+  and what the new dataset cannot show is marked `test.fixme` there (docs/testing.md). The unit tests and CI are
+  unchanged.
 - The page shell is the theme's: header, footer, megamenu, mobile menu, search, account, cart link, wishlist sheet,
   locale switch, notices and breadcrumbs moved from `app/_components/layout/` to `@theme/layout/*` (breadcrumbs:
   `@theme/components/page-breadcrumbs`). The core works the layout out in `lib/layout/` (`LayoutRuntime`, `useLayout()`,
