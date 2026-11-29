@@ -312,9 +312,11 @@ Two patterns:
     the next login. On a 404 from the items PATCH (e.g. an order was placed from the cart and the customer
     left the payment gateway without paying) the sync drops `cid` and POSTs a new cart from the local items.
     The cart keeps a language (names of its shipping and payment methods, messages, order data): the POST carries
-    the `lg` cookie as `language_code`, and when a cart answers with another `language_code` the sync sends one more
-    items PATCH with the page's, which changes only the language (a backend that sends none is left alone). The method
-    lists are asked with `?language=` for display.
+    the `lg` cookie as `language_code`, and when a cart answers with another `language_code` the sync, after its own
+    write, sends one items PATCH with `{ language_code }` alone (no lines: a PATCH with items replaces them) and
+    awaits it, once per cart and language. A backend that sends no `language_code` is left alone. The method lists
+    and cart GETs are asked with `?language=` for display; the cart's write answers (discounts, addresses, shipping,
+    payment) come in its stored language.
   - `app/.../catalog/.../_components/filters.store.ts` — co-located with catalog page, initializes from `URLSearchParams`
 
 ## Coding Standards

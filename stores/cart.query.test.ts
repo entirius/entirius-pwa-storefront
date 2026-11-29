@@ -109,24 +109,51 @@ describe("cart_query", () => {
       expect(body_of(0)).not.toHaveProperty("language_code");
     });
 
-    it("patches a cart that answers in another language once, with the page's, and closes nothing", async () => {
+    it("patches a cart that answers in another language once, with only the page's, and closes nothing", async () => {
       fetch_method
-        .mockResolvedValueOnce([null, { cart_id: "c", language_code: "pl" }])
-        .mockResolvedValueOnce([null, { cart_id: "c", language_code: "en" }]);
-      const { access, cookies } = make_access("c", { lg: "en" });
+        .mockResolvedValueOnce([null, { cart_id: "c1", language_code: "pl" }])
+        .mockResolvedValueOnce([null, { cart_id: "c1", language_code: "en" }]);
+      const { access, cookies } = make_access("c1", { lg: "en" });
 
       const cart = await run(access);
 
       expect(fetch_method.mock.calls.map(([, init]) => init.method)).toEqual(["PATCH", "PATCH"]);
       expect(body_of(0)).not.toHaveProperty("language_code");
-      expect(body_of(1)).toEqual({ items: [{ sku: "A", quantity: 2 }], currency_code: "EUR", language_code: "en" });
-      expect(cookies.get("cid")).toBe("c");
-      expect(cart?.cart_id).toBe("c");
+      expect(body_of(1)).toEqual({ language_code: "en" });
+      expect(cookies.get("cid")).toBe("c1");
+      expect(cart?.cart_id).toBe("c1");
+    });
+
+    it("waits for the sync's own write before the language patch, never two writes at once", async () => {
+      let release: (value: unknown[]) => void = () => {};
+      fetch_method
+        .mockReturnValueOnce(new Promise((resolve) => (release = resolve)))
+        .mockResolvedValueOnce([null, { cart_id: "c2", language_code: "en" }]);
+      const { access } = make_access("c2", { lg: "en" });
+
+      const pending = run(access);
+      await Promise.resolve();
+      expect(fetch_method).toHaveBeenCalledTimes(1);
+      release([null, { cart_id: "c2", language_code: "pl" }]);
+      await pending;
+
+      expect(fetch_method).toHaveBeenCalledTimes(2);
+    });
+
+    it("asks once per cart and language, also when the backend keeps answering the old one", async () => {
+      fetch_method.mockResolvedValue([null, { cart_id: "c3", language_code: "pl" }]);
+      const { access } = make_access("c3", { lg: "en" });
+
+      await run(access);
+      await run(access);
+
+      // 1st run: sync + language; 2nd run: the sync only.
+      expect(fetch_method.mock.calls.map(([, init]) => JSON.parse(init.body).language_code)).toEqual([undefined, "en", undefined]);
     });
 
     it("patches nothing more when the cart already answers in the page's language", async () => {
-      fetch_method.mockResolvedValueOnce([null, { cart_id: "c", language_code: "en" }]);
-      const { access } = make_access("c", { lg: "en" });
+      fetch_method.mockResolvedValueOnce([null, { cart_id: "c4", language_code: "en" }]);
+      const { access } = make_access("c4", { lg: "en" });
 
       await run(access);
 
@@ -145,18 +172,18 @@ describe("cart_query", () => {
 
     it("keeps the cart as it was when the language patch fails", async () => {
       fetch_method
-        .mockResolvedValueOnce([null, { cart_id: "c", language_code: "pl" }])
+        .mockResolvedValueOnce([null, { cart_id: "c5", language_code: "pl" }])
         .mockResolvedValueOnce([{ status: 400, message: "bad" }, undefined]);
-      const { access, cookies } = make_access("c", { lg: "en" });
+      const { access, cookies } = make_access("c5", { lg: "en" });
 
       const cart = await run(access);
 
-      expect(cart?.cart_id).toBe("c");
-      expect(cookies.get("cid")).toBe("c");
+      expect(cart?.cart_id).toBe("c5");
+      expect(cookies.get("cid")).toBe("c5");
       expect(calls().some((c) => c.startsWith("DELETE") || c.startsWith("POST"))).toBe(false);
     });
 
-    it("adopts a saved cart after login by patching items and language only, never closing or recreating it", async () => {
+    it("adopts a saved cart after login by syncing its items and then its language, never closing or recreating it", async () => {
       // merge_cart_on_login leaves cid = the customer's cart; the next sync is the cart's only contact.
       fetch_method
         .mockResolvedValueOnce([null, { cart_id: "saved", language_code: "pl" }])
