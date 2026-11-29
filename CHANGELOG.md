@@ -185,6 +185,11 @@ All notable changes to this project are documented here. The format follows
   honour `?language=`; unreleased when this was written); with an older backend only new carts get the page language.
 - A CMS button with a scheme other than `http(s):`, `mailto:` or `tel:` (`javascript:`, `data:`) is a path of the shop,
   not a link that runs.
+- The cart page still says "Your gift was removed because the cart total changed" when the cart drops the gift and the
+  rule is listed as not yet available (the cart then offers no pick, only the hint of how much is missing).
+- Picking a gift (or applying a code) right after changing a quantity waits for the cart's own update to finish: the
+  backend keeps the later of two writes to one cart, so a gift checked against the old lines was refused and the cart
+  showed "Couldn't update your gift".
 - The header no longer moves sideways between pages on a wide screen: a page that streams in is first no taller than
   the window, so the vertical scrollbar went away and came back on every navigation and the centred header and menu
   shifted by half its width (7.5 px at 2560 px). The scrollbar's room is now always kept (`scrollbar-gutter: stable`
