@@ -86,7 +86,7 @@ entirius-pwa-storefront/
 proxy.ts (middleware)
   → reads ct cookie / cf-ipcountry header
   → rewrites URL to /{country}/...
-  → sets lg, cr, ch, ch_key, cf_key, nl_key, ag_key, sa_key, cid cookies (at/rt/uid belong to app/session/)
+  → sets lg, cr, ch, ch_key, cf_key, nl_key, ag_key, sa_key cookies (at/rt/uid belong to app/session/; `cid` is the browser's alone, never echoed)
   → sets the Content-Security-Policy with a fresh nonce on the request (Next.js puts it on its scripts) and the response
 
 page.tsx (Server Component)

@@ -190,6 +190,11 @@ All notable changes to this project are documented here. The format follows
 - Picking a gift (or applying a code) right after changing a quantity waits for the cart's own update to finish: the
   backend keeps the later of two writes to one cart, so a gift checked against the old lines was refused and the cart
   showed "Couldn't update your gift".
+- Signing in again after signing out brings the saved cart back every time. The shop used to hand the browser's cart id
+  back with every page and prefetch it answered, so one still on its way when the visitor signed out put the id of the
+  cart that had just left the device back, and the next sign-in took the cart for the one already on the device and
+  showed an empty cart. The browser alone keeps that id now. A sign-in that finds the saved cart's id on the device
+  adds the saved lines the device lacks instead of leaving the cart empty.
 - The header no longer moves sideways between pages on a wide screen: a page that streams in is first no taller than
   the window, so the vertical scrollbar went away and came back on every navigation and the centred header and menu
   shifted by half its width (7.5 px at 2560 px). The scrollbar's room is now always kept (`scrollbar-gutter: stable`

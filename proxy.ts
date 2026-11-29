@@ -16,7 +16,7 @@ import { localized_catalog_key, route_exists } from "@/utils/route-exists";
 
 
 export default async function proxy(request: NextRequest) {
-  const { ct, lg, cr, th, ch, cid, visited, geo } = geo_CF_helper(request);
+  const { ct, lg, cr, th, ch, visited, geo } = geo_CF_helper(request);
 
   // Content-Security-Policy with a fresh nonce: on the request, where Next.js reads the nonce for its scripts while
   // rendering, and on the response (finish).
@@ -84,8 +84,10 @@ export default async function proxy(request: NextRequest) {
         ?.API_STOCK_ALERTS_KEY;
       if (stock_alerts_key) res.cookies.set("sa_key", stock_alerts_key);
     }
-    // at/rt/uid belong to the session handlers of app/session/ (rt HttpOnly); never re-emit them here.
-    if (cid) res.cookies.set("cid", cid);
+    // at/rt/uid belong to the session handlers of app/session/ (rt HttpOnly); never re-emit them here. Nor `cid`: the
+    // browser owns it (the cart sync and the merge at login set and drop it). A response echoing the value its
+    // request carried would bring back a cart id the browser dropped or replaced while the request was in flight,
+    // and the prefetches of a page's links are always in flight when it logs out or logs in.
     return res;
   };
 
