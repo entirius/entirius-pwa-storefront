@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test } from "@playwright/test";
+import { CATEGORIES, FILTER, catalog_path } from "./support/dataset";
 
 // A search with no results has nothing to filter or sort: no filter panel, no Filters button. Under a chosen filter
 // the panel stays, so the visitor can clear it.
@@ -23,7 +24,7 @@ test("phone: a search without results has no Filters button", async ({ page }) =
 });
 
 test("a filter with no matches keeps the panel to clear it", async ({ page }) => {
-  await page.goto("/catalog/chairs?q_series=outpost-line");
+  await page.goto(`${catalog_path(CATEGORIES.listing)}?${FILTER.param}=${FILTER.absent.value}`);
   const panel = page.getByRole("complementary", { name: "Filters" });
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("button", { name: "Clear all" })).toBeVisible();

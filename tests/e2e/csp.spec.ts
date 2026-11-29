@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test, type Page } from "@playwright/test";
+import { CATEGORIES, PRODUCTS, catalog_path, product_path } from "./support/dataset";
 
 // The Content-Security-Policy (lib/csp.ts, set by proxy.ts) is enforced: every page carries it with a fresh nonce,
 // and the shop's own pages break none of it. A violation shows in the console as "Content Security Policy".
@@ -29,11 +30,11 @@ test("every page gets the policy with its own nonce", async ({ page }) => {
 test("the shop's pages run under the policy without a violation", async ({ page }) => {
   const found = violations(page);
   await page.goto("/");
-  await page.goto("/catalog/chairs");
-  await page.goto("/product/docking-bay-chair");
+  await page.goto(catalog_path(CATEGORIES.listing));
+  await page.goto(product_path(PRODUCTS.other));
   await page.getByRole("button", { name: "Add to cart" }).click();
   await page.locator("header").getByRole("link", { name: /^Cart, 1 item$/ }).click();
-  await expect(page.getByRole("region", { name: "Items in your cart" })).toContainText("Docking Bay Chair");
+  await expect(page.getByRole("region", { name: "Items in your cart" })).toContainText(PRODUCTS.other.name);
   await page.goto("/checkout");
   await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
   await page.goto("/blog");

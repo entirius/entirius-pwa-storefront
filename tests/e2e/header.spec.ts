@@ -3,12 +3,13 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test } from "@playwright/test";
+import { CATEGORIES, PRODUCTS, catalog_path, product_path } from "./support/dataset";
 
 // Every header control has an accessible name, and the cart/wishlist names
 // carry the item count — screen readers otherwise announce a bare "button".
 
 test("every header button and link has an accessible name", async ({ page }) => {
-  await page.goto("/catalog/chairs");
+  await page.goto(catalog_path(CATEGORIES.listing));
   const header = page.locator("header");
   const controls = header.locator("button, a");
   await expect(controls.first()).toBeVisible();
@@ -58,20 +59,20 @@ test("the header controls stay put while the page hydrates", async ({ page }) =>
 });
 
 test("cart link name carries the item count and opens the cart page", async ({ page }) => {
-  await page.goto("/product/flight-deck-command-chair");
+  await page.goto(product_path(PRODUCTS.simple));
   await page.getByRole("button", { name: "Add to cart" }).click();
 
   const cart = page.locator("header").getByRole("link", { name: /^Cart, 1 item$/ });
   await expect(cart).toBeVisible();
   await cart.click();
   await expect(page).toHaveURL(/\/cart$/);
-  await expect(page.getByRole("region", { name: "Items in your cart" })).toContainText("Flight Deck Command Chair");
+  await expect(page.getByRole("region", { name: "Items in your cart" })).toContainText(PRODUCTS.simple.name);
 });
 
 test("adding to the cart shows a notice with the product and the way on", async ({ page }) => {
-  await page.goto("/product/flight-deck-command-chair");
+  await page.goto(product_path(PRODUCTS.simple));
   await page.getByRole("button", { name: "Add to cart" }).click();
-  const notice = page.getByRole("status").filter({ hasText: "Flight Deck Command Chair added to cart" });
+  const notice = page.getByRole("status").filter({ hasText: `${PRODUCTS.simple.name} added to cart` });
   await expect(page.locator("header").getByRole("link", { name: "Cart, 1 item" })).toBeVisible();
   await notice.getByRole("link", { name: "View cart" }).click();
   await expect(page).toHaveURL(/\/cart$/);

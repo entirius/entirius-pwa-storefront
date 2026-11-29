@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test } from "@playwright/test";
+import { CATEGORIES, PRODUCTS, catalog_path, product_path } from "./support/dataset";
 
 // The storefront wears @entirius/brand-tokens through the semantic layer in
 // app/globals.css: the light set by default (COLOR_SCHEME in _CONFIG/app.config.json picks
@@ -10,7 +11,7 @@ import { expect, test } from "@playwright/test";
 // pinned package version (light.neutral-100 #F4F5F7, accent-fill #0E7C86).
 
 test("pages use the light brand theme from the tokens", async ({ page }) => {
-  await page.goto("/product/flight-deck-command-chair");
+  await page.goto(product_path(PRODUCTS.simple));
 
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 245, 247)");
@@ -27,7 +28,7 @@ test("there is no theme toggle", async ({ page }) => {
 });
 
 test("brand typefaces: Lexend Deca headings (light, never bold), Inter UI", async ({ page }) => {
-  await page.goto("/product/flight-deck-command-chair");
+  await page.goto(product_path(PRODUCTS.simple));
   const h1 = page.getByRole("heading", { level: 1 });
   await expect(h1).toHaveCSS("font-family", /^"Lexend Deca"/);
   await expect(h1).toHaveCSS("font-weight", "300");
@@ -43,7 +44,7 @@ test("brand typefaces: Lexend Deca headings (light, never bold), Inter UI", asyn
 });
 
 test("cards are flat white surfaces, active wishlist heart is accent", async ({ page }) => {
-  await page.goto("/catalog/chairs");
+  await page.goto(catalog_path(CATEGORIES.listing));
   const tile = page.locator('a[href^="/product/"]').first();
   await expect(tile).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(tile).toHaveCSS("background-image", "none");

@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test, type Page } from "@playwright/test";
+import { CATEGORIES, PRODUCTS, catalog_path, product_path } from "./support/dataset";
 
 // Product images: backend media paths must reach next/image as absolute URLs
 // on the API host, and a file that fails to load falls back to the placeholder
@@ -39,15 +40,14 @@ async function expect_images_rendered(page: Page) {
 
 test("catalog tiles load product images or the placeholder", async ({ page }) => {
   const bad = track_image_errors(page);
-  await page.goto("/catalog/chairs");
+  await page.goto(catalog_path(CATEGORIES.listing));
   await expect_images_rendered(page);
   expect(bad).toEqual([]);
 });
 
 test("product page gallery loads images or the placeholder", async ({ page }) => {
   const bad = track_image_errors(page);
-  // The one seeded product with a full media gallery.
-  await page.goto("/product/drone-dock-ottoman");
+  await page.goto(product_path(PRODUCTS.simple));
   await expect_images_rendered(page);
   expect(bad).toEqual([]);
 });

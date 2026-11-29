@@ -4,9 +4,13 @@
 
 import { expect, test } from "@playwright/test";
 import app_config from "../../_CONFIG/app.config.json";
+import { BLOG, CATEGORIES, catalog_path } from "./support/dataset";
 
 // robots.txt keeps private flows out and points to the sitemap; the sitemap lists the
 // addresses the shop serves, and each one answers 200 under its canonical address.
+// A crawler brings no cookie: it reads each profile in the profile's own language (the default profile's is Polish
+// on the demo shop), not in the LANGUAGE the other specs read.
+test.use({ storageState: { cookies: [], origins: [] } });
 
 test("robots.txt disallows private flows and names the sitemap", async ({ request }) => {
   const res = await request.get("/robots.txt");
@@ -18,23 +22,18 @@ test("robots.txt disallows private flows and names the sitemap", async ({ reques
   expect(body).toContain(`Sitemap: ${app_config.SITE_URL}/sitemap.xml`);
 });
 
-test("sitemap.xml lists pages, categories, products and blog posts that exist", async ({ request }) => {
+test("sitemap.xml lists pages, categories and products that exist", async ({ request }) => {
   const res = await request.get("/sitemap.xml");
   expect(res.status()).toBe(200);
   const urls = [...(await res.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   expect(urls.some((u) => u.includes("/catalog/"))).toBe(true);
   expect(urls.some((u) => u.includes("/product/"))).toBe(true);
-  expect(urls.some((u) => u.endsWith("/blog/ai-in-e-commerce"))).toBe(true);
-  expect(urls.some((u) => new URL(u).pathname === "/blog")).toBe(true);
-  expect(urls.some((u) => u.endsWith("/blog/authors/anna-kowalska"))).toBe(true);
   expect(urls.some((u) => u.includes("layout-"))).toBe(false);
   expect(urls.some((u) => new URL(u).pathname.startsWith("/default/"))).toBe(false);
 
   const sample = [
     urls.find((u) => u.includes("/catalog/")),
     urls.find((u) => u.includes("/product/")),
-    urls.find((u) => u.includes("/blog/") && !u.includes("/authors/")),
-    urls.find((u) => u.includes("/blog/authors/")),
   ];
   for (const url of sample) {
     // the sitemap holds SITE_URL addresses; the test server may sit elsewhere
@@ -42,6 +41,20 @@ test("sitemap.xml lists pages, categories, products and blog posts that exist", 
     const page = await request.get(path);
     expect(page.status(), path).toBe(200);
     // one address per page: the sitemap lists what the page declares canonical
+    expect(await page.text(), path).toContain(`<link rel="canonical" href="${url}"/>`);
+  }
+});
+
+test("sitemap.xml lists the blog posts and authors", async ({ request }) => {
+  test.fixme(!BLOG.published, BLOG.reason);
+  const urls = [...(await (await request.get("/sitemap.xml")).text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  expect(urls.some((u) => new URL(u).pathname === "/blog")).toBe(true);
+  expect(urls.some((u) => u.endsWith(`/blog/${BLOG.slugs.ai}`))).toBe(true);
+  expect(urls.some((u) => u.endsWith(`/blog/authors/${BLOG.slugs.author}`))).toBe(true);
+  for (const url of [urls.find((u) => u.includes("/blog/") && !u.includes("/authors/")), urls.find((u) => u.includes("/blog/authors/"))]) {
+    const path = new URL(url!).pathname;
+    const page = await request.get(path);
+    expect(page.status(), path).toBe(200);
     expect(await page.text(), path).toContain(`<link rel="canonical" href="${url}"/>`);
   }
 });
@@ -77,7 +90,7 @@ test("the default profile has one address: /default/... is sent to the address w
   request,
 }) => {
   for (const [from, to] of [
-    ["/default/catalog/chairs?s_sort=price", "/catalog/chairs?s_sort=price"],
+    [`/default${catalog_path(CATEGORIES.listing)}?s_sort=price`, `${catalog_path(CATEGORIES.listing)}?s_sort=price`],
     ["/default", "/"],
   ]) {
     const res = await request.get(from, { maxRedirects: 0 });

@@ -4,6 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import app_config from "../../_CONFIG/app.config.json";
+import { CATEGORIES, catalog_path } from "./support/dataset";
 
 // Web app manifest, theme colour and default share image come from the optional BRAND keys of
 // _CONFIG/app.config.json. With none of them set the page emits no manifest and no theme colour, and
@@ -13,7 +14,7 @@ const BRAND = app_config.BRAND as Record<string, string | null | undefined>;
 const has_icons = Boolean(BRAND.ICON_192 || BRAND.ICON_512 || BRAND.ICON_MASKABLE);
 
 test("the manifest exists exactly when app icons are configured", async ({ page, request }) => {
-  await page.goto("/catalog/chairs");
+  await page.goto(catalog_path(CATEGORIES.listing));
   const res = await request.get("/manifest.webmanifest");
   if (!has_icons) {
     expect(res.status()).toBe(404);
@@ -30,7 +31,7 @@ test("the manifest exists exactly when app icons are configured", async ({ page,
 });
 
 test("theme-color and the default share image follow the config", async ({ page }) => {
-  await page.goto("/catalog/chairs");
+  await page.goto(catalog_path(CATEGORIES.listing));
   const theme = page.locator('meta[name="theme-color"]');
   if (BRAND.THEME_COLOR) await expect(theme).toHaveAttribute("content", BRAND.THEME_COLOR);
   else await expect(theme).toHaveCount(0);

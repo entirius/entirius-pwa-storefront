@@ -4,6 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import app_config from "../../_CONFIG/app.config.json";
+import { CATEGORIES, catalog_path } from "./support/dataset";
 
 // Identity comes from config (_CONFIG/app.config.json + _CONFIG/brand/), never
 // from code: the shop name in the header and the title, the favicon served by
@@ -12,7 +13,7 @@ import app_config from "../../_CONFIG/app.config.json";
 const { SITE_NAME, BRAND } = app_config;
 
 test("header and title carry the configured shop identity", async ({ page }) => {
-  await page.goto("/catalog/chairs");
+  await page.goto(catalog_path(CATEGORIES.listing));
   const home = page.locator("header").getByRole("link", { name: `${SITE_NAME} — home` });
   await expect(home).toBeVisible();
   if (BRAND.LOGO) {

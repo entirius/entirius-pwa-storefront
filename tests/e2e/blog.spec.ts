@@ -4,14 +4,17 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import app_config from "../../_CONFIG/app.config.json";
+import { BLOG } from "./support/dataset";
 
 // The blog from the seeded ContentDB (`blog-post`, English only): the list with its CMS intro and category tabs, a
 // post (heading, byline, table of contents, authors, neighbours, structured data), an author's page; unknown
 // addresses answer 404.
-// Seeded: 6 posts in 4 categories; ai-in-e-commerce (three authors, Technology) between getting-started and
-// sustainable-shopping; anna-kowalska writes 2 of them.
+// Seeded by the test overlay of the package: 6 posts in 4 categories; ai-in-e-commerce (three authors, Technology)
+// between getting-started and sustainable-shopping; anna-kowalska writes 2 of them. All of them are published on
+// the hidden channel `sloik-bdd`; the demo channel's journal is CMS pages (/dziennik-*), so none of the specs
+// below can be run on a storefront of the demo channel (BLOG.published, support/dataset.ts).
 
-const POST = "/blog/ai-in-e-commerce";
+const POST = `/blog/${BLOG.slugs.ai}`;
 
 async function json_ld(page: Page, type: string) {
   const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
@@ -19,6 +22,7 @@ async function json_ld(page: Page, type: string) {
 }
 
 test("a blog post shows its heading, byline, contents and authors", async ({ page }) => {
+  test.fixme(!BLOG.published, BLOG.reason);
   await page.goto(POST);
   await expect(page.getByRole("heading", { level: 1, name: "AI in E-Commerce" })).toBeVisible();
   await expect(page.getByText("Anna Kowalska, Tomasz Kwiatkowski, and Ewa Lewandowska")).toBeVisible();
@@ -41,18 +45,20 @@ test("a blog post shows its heading, byline, contents and authors", async ({ pag
 });
 
 test("a blog post links its older and newer neighbours", async ({ page }) => {
+  test.fixme(!BLOG.published, BLOG.reason);
   await page.goto(POST);
   const neighbours = page.getByRole("navigation", { name: "More articles" });
   await expect(neighbours.getByRole("link", { name: /Previous article/ })).toHaveAttribute(
     "href",
-    /\/blog\/getting-started$/,
+    new RegExp(`/blog/${BLOG.slugs.getting_started}$`),
   );
   await neighbours.getByRole("link", { name: /Next article/ }).click();
-  await expect(page).toHaveURL(/\/blog\/sustainable-shopping$/);
+  await expect(page).toHaveURL(new RegExp(`/blog/${BLOG.slugs.sustainable}$`));
   await expect(page.getByRole("heading", { level: 1, name: "Sustainable Shopping" })).toBeVisible();
 });
 
 test("a blog post is an article to crawlers", async ({ page }) => {
+  test.fixme(!BLOG.published, BLOG.reason);
   await page.goto(POST);
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
   await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute("content", /^2025-01-20/);
@@ -73,6 +79,7 @@ test("an unknown blog post or author answers 404", async ({ request }) => {
 });
 
 test("the blog lists the posts newest first under the CMS intro, a tab per category", async ({ page }) => {
+  test.fixme(!BLOG.published, BLOG.reason);
   await page.goto("/blog");
   await expect(page.getByRole("heading", { level: 1, name: "Blog" })).toBeAttached();
   await expect(page.getByText("Entirius Blog").first()).toBeVisible();
@@ -97,17 +104,18 @@ test("the blog lists the posts newest first under the CMS intro, a tab per categ
   );
 
   await tiles.getByRole("link", { name: /AI in E-Commerce/ }).click();
-  await expect(page).toHaveURL(/\/blog\/ai-in-e-commerce$/);
+  await expect(page).toHaveURL(new RegExp(`/blog/${BLOG.slugs.ai}$`));
 });
 
 test("a post links its category and its authors' pages", async ({ page }) => {
+  test.fixme(!BLOG.published, BLOG.reason);
   await page.goto(POST);
   await expect(page.locator("article header").getByRole("link", { name: "Technology" })).toHaveAttribute(
     "href",
     /\/blog\?category_url_key=technology$/,
   );
   await page.locator("article header").getByRole("link", { name: "Anna Kowalska" }).click();
-  await expect(page).toHaveURL(/\/blog\/authors\/anna-kowalska$/);
+  await expect(page).toHaveURL(new RegExp(`/blog/authors/${BLOG.slugs.author}$`));
   await expect(page.getByRole("heading", { level: 1, name: "Anna Kowalska" })).toBeVisible();
   await expect(page.getByText("Editor in Chief")).toBeVisible();
   await expect(page.getByRole("link", { name: "linkedin.com" })).toHaveAttribute("href", /linkedin\.com/);
@@ -119,6 +127,7 @@ test("a post links its category and its authors' pages", async ({ page }) => {
 });
 
 test("a page past the last one is not found", async ({ page }) => {
+  test.fixme(!BLOG.published, BLOG.reason);
   await page.goto("/blog?page=5");
   await expect(page.locator("[data-blog-posts]")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
