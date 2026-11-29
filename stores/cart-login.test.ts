@@ -163,7 +163,7 @@ describe("the cart at login", () => {
     expect(fake.cookies.get("cid")).toBe("saved");
   });
 
-  it("a failed merge leaves both carts and the local lines as they were", async () => {
+  it("a failed merge reports it (false) and leaves both carts and the local lines as they were", async () => {
     backend("fail");
     fake.cookies.set("cid", "guest");
     useCartStore.setState({ items: { A: item("A", 1) } });
@@ -178,7 +178,7 @@ describe("the cart at login", () => {
     expect(writes()).toEqual(["PATCH items guest"]);
   });
 
-  it("a failed products request is a failed merge too: nothing deleted, nothing adopted", async () => {
+  it("a failed products request is a failed merge too: reported, nothing deleted, nothing adopted", async () => {
     backend("held");
     const answer = fake.fetch_method.getMockImplementation()!;
     fake.fetch_method.mockImplementation(async (route: string, init?: object) =>
@@ -249,5 +249,37 @@ describe("the cart at login", () => {
     expect(writes()).toEqual([]);
     expect(fake.cookies.get("cid")).toBe("saved");
     expect(quantities()).toEqual({ A: 1, B: 3 });
+  });
+
+  it("a guest cart that cannot be closed fails the merge: nothing adopted, the saved cart untouched", async () => {
+    backend("held");
+    const answer = fake.fetch_method.getMockImplementation()!;
+    fake.fetch_method.mockImplementation(async (route: string, init?: { method?: string }) =>
+      route === API_CART_ROUTE && init?.method === "DELETE" ? [{ message: "timeout" }, undefined] : answer(route, init));
+    fake.cookies.set("cid", "guest");
+    useCartStore.setState({ items: { A: item("A", 1) } });
+
+    const merging = merge_cart_on_login();
+    await flush();
+    release_latest({ cart_id: "saved", items: [{ sku: "B", quantity: 2 }] });
+
+    expect(await merging).toBe(false);
+    expect(fake.cookies.get("cid")).toBe("guest");
+    expect(quantities()).toEqual({ A: 1 });
+  });
+
+  it("every request of the merge carries a timeout signal", async () => {
+    backend("held");
+    fake.cookies.set("cid", "guest");
+    useCartStore.setState({ items: { A: item("A", 1) } });
+
+    const merging = merge_cart_on_login();
+    await flush();
+    release_latest({ cart_id: "saved", items: [{ sku: "B", quantity: 2 }] });
+    await merging;
+
+    const signals = fake.fetch_method.mock.calls.map(([, init]) => init?.signal);
+    expect(signals).toHaveLength(3);
+    expect(signals.every((signal) => signal instanceof AbortSignal)).toBe(true);
   });
 });

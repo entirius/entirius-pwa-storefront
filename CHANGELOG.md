@@ -193,7 +193,8 @@ All notable changes to this project are documented here. The format follows
 - Signing in again after signing out brings the saved cart back every time. The shop used to hand the browser's cart id
   back with every page and prefetch it answered, so one still on its way when the visitor signed out put the id of the
   cart that had just left the device back, and the next sign-in took the cart for the one already on the device and
-  showed an empty cart. The browser alone keeps that id now. A sign-in that finds the saved cart's id on the device
+  showed an empty cart. The browser alone keeps that id now, for 30 days from the cart's last update (a cart you keep using keeps it), so a
+  guest's cart also survives a browser restart. A sign-in that finds the saved cart's id on the device
   adds the saved lines the device lacks instead of leaving the cart empty.
 - The language, currency, country and channel the visitor chose keep their 30 days: the shop used to write them again on
   every page as a cookie that ends with the browser session, so a restart lost the choice, and a page still on its way
@@ -202,7 +203,8 @@ All notable changes to this project are documented here. The format follows
 - Signing in joins the guest cart and the saved cart in one order: a cart update already on its way finishes first, and
   none starts between asking for the saved cart and taking its lines over, so an update made from the cart as it was
   before the sign-in can no longer replace the joined cart. Two quick quantity changes are sent one after the other,
-  each with the lines the cart has by then, instead of side by side. A sign-in whose saved cart cannot be fetched
+  each with the lines the cart has by then, instead of side by side. A cart request stuck for 15 seconds is given up, so
+  it cannot hold the sign-in or the next update. A sign-in whose saved cart cannot be fetched
   leaves the guest cart, the saved cart and the lines on the device as they were.
 - The header no longer moves sideways between pages on a wide screen: a page that streams in is first no taller than
   the window, so the vertical scrollbar went away and came back on every navigation and the centred header and menu

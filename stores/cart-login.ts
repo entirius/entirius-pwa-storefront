@@ -7,7 +7,7 @@ import { create_api } from "@/API/api.context";
 import { API_CART_LATEST_ROUTE, API_CART_ROUTE, API_PRODUCTS_ROUTE } from "@/API/api.routes";
 import { NORM_PRODUCTS_DATA, type RawProduct } from "@/utils/NORMALIZERS/product.normalizer";
 import { useCartStore, type CartItem } from "@/stores/cart.store";
-import { in_cart_write_order } from "@/stores/cart-write-queue";
+import { cart_write_signal, in_cart_write_order } from "@/stores/cart-write-queue";
 import { _LOGGER } from "@/lib/logger";
 
 type ServerLine = { sku: string; quantity: number; is_gratis?: boolean };
@@ -46,7 +46,11 @@ export function merge_cart_items(
 //   with the token, which makes it the customer's (a PATCH with a token does not bind a guest cart).
 // The merge is one step of the cart write queue (stores/cart-write-queue.ts): a sync already running finishes
 // first, and a sync asked for meanwhile waits until the merge has adopted its answer (the local lines and `cid`
-// change together, in one tick), then writes the merged lines to the merged cart. Nothing here is timed.
+// change together, in one tick), then writes the merged lines to the merged cart.
+// Same cart id on the device (logged in again): the local lines win, the saved cart only adds the lines the device
+// lacks. A line removed here whose removal never reached the backend (its PATCH failed) comes back from the saved
+// cart: nothing says the removal was meant, and a line too many is the safer mistake.
+// Every request carries a timeout (stores/cart-write-queue.ts) so a stuck one cannot hold the login.
 // Failures are logged and leave both carts and the local lines as they were (the answer is adopted only after
 // everything it needs has arrived): login must not fail because of the cart. Returns whether the cart was merged.
 export function merge_cart_on_login(): Promise<boolean> {
@@ -61,6 +65,7 @@ async function merge_carts(): Promise<boolean> {
   try {
     const [error, latest] = await api.FETCH_METHOD<{ cart_id?: string; items?: ServerLine[] }>(
       API_CART_LATEST_ROUTE,
+      { signal: cart_write_signal() },
     );
     if (error && error.status !== 404) throw new Error(error.message);
     const customer_cid = error ? null : (latest?.cart_id ?? null);
@@ -70,7 +75,10 @@ async function merge_carts(): Promise<boolean> {
     const same_cart = customer_cid !== null && customer_cid === guest_cid;
     const saved = customer_cid ? await saved_lines(api, latest?.items ?? []) : null;
 
-    if (guest_cid && !same_cart) await api.FETCH_METHOD(API_CART_ROUTE, { method: "DELETE" });
+    if (guest_cid && !same_cart) {
+      const [closed] = await api.FETCH_METHOD(API_CART_ROUTE, { method: "DELETE", signal: cart_write_signal() });
+      if (closed && closed.status !== 404) throw new Error(closed.message);
+    }
     // Adopt the answer: cid and lines change in one tick, so nothing reads one without the other.
     if (customer_cid) access.set?.("cid", customer_cid);
     else access.delete?.("cid");
@@ -94,6 +102,7 @@ async function saved_lines(api: ReturnType<typeof create_api>, saved: ServerLine
   if (missing.length) {
     const [error, response] = await api.FETCH_METHOD<{ results?: RawProduct[] }>(API_PRODUCTS_ROUTE, {
       querys: { sku: missing, page_size: missing.length },
+      signal: cart_write_signal(),
     });
     if (error) throw new Error(error.message);
     for (const p of NORM_PRODUCTS_DATA(response?.results ?? [])) {

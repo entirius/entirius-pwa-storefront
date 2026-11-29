@@ -5,7 +5,7 @@
 import { API_CART_ROUTE, API_CART_ITEMS_ROUTE } from "@/API/api.routes";
 import { NORM_CART, type RawCart } from "@/utils/NORMALIZERS/cart.normalizer";
 import { useCartStore, type CartItem } from "@/stores/cart.store";
-import { in_cart_write_order } from "@/stores/cart-write-queue";
+import { cart_write_signal, in_cart_write_order } from "@/stores/cart-write-queue";
 import type { COOKIE_ACCESS } from "@/API/api";
 import type { create_api } from "@/API/api.context";
 
@@ -51,7 +51,9 @@ async function sync_cart(api: Api, access: COOKIE_ACCESS, currency: string) {
 
   if (list.length === 0) {
     if (cid) {
-      await api.FETCH_METHOD(API_CART_ROUTE, { method: "DELETE" });
+      const [error] = await api.FETCH_METHOD(API_CART_ROUTE, { method: "DELETE", signal: cart_write_signal() });
+      // A request that did not get through (timeout, 5xx) leaves the cart id: the cart is still there to close.
+      if (error && error.status !== 404) throw new Error(error.message);
       access.delete?.("cid");
     }
     return null;
@@ -61,8 +63,14 @@ async function sync_cart(api: Api, access: COOKIE_ACCESS, currency: string) {
     const [error, response] = await api.FETCH_METHOD<RawCart>(API_CART_ITEMS_ROUTE, {
       method: "PATCH",
       body,
+      signal: cart_write_signal(),
     });
-    if (!error) return NORM_CART(response);
+    if (!error) {
+      // The id lives 30 days from its last write: an active cart renews it (unless the browser dropped or replaced it
+      // while the write was on its way).
+      if (access.get("cid") === cid) access.set?.("cid", cid);
+      return NORM_CART(response);
+    }
     if (error.status !== 404) throw new Error(error.message);
     access.delete?.("cid");
   }
@@ -70,6 +78,7 @@ async function sync_cart(api: Api, access: COOKIE_ACCESS, currency: string) {
   const [error, response] = await api.FETCH_METHOD<RawCart>(API_CART_ROUTE, {
     method: "POST",
     body,
+    signal: cart_write_signal(),
   });
   if (error) throw new Error(error.message);
   const id = response?.cart_id;
