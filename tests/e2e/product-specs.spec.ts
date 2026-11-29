@@ -14,8 +14,8 @@ test("product page lists the specifications and the brand", async ({ page }) => 
 
   const specs = page.getByRole("region", { name: "Specifications" });
   const row = (name: string) => specs.locator("dt", { hasText: name }).locator("+ dd");
-  await expect(row("Collection")).toHaveText(SPECS.collection);
+  await expect(row(SPECS.collection_label)).toHaveText(SPECS.collection);
   await expect(row(SPECS.multi_label)).toHaveText(SPECS.multi_values);
-  await expect(row("Memory weight")).toHaveText(SPECS.weight);
+  await expect(row(SPECS.weight_label)).toHaveText(SPECS.weight);
   await expect(specs.locator("dt", { hasText: SPECS.multi_label })).toHaveCount(1);
 });

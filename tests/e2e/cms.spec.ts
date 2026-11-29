@@ -19,7 +19,7 @@ for (const { path, heading, text } of CMS.pages) {
 }
 
 // The demo shop's pages hold no accordion tile (its FAQ is the faq module's, not a CMS section).
-test.fixme("accordion tiles expand on the contact page", async ({ page }) => {
+test.skip("accordion tiles expand on the contact page", async ({ page }) => {
   await page.goto("/contact");
   const question = page.getByRole("button", { name: "How can I reach support?" });
   await expect(question).toHaveAttribute("aria-expanded", "false");
@@ -28,10 +28,9 @@ test.fixme("accordion tiles expand on the contact page", async ({ page }) => {
   await expect(page.getByText(/Email us at/)).toBeVisible();
 });
 
-// The home page's buttons carry whole paths (`/product/SC-ZIM-001`, `/catalog/zestawy`); the storefront turns them
-// into `/product/roduct` and `/catalog/atalog` (resolve_internal of lib/cms/links.ts reads `/p` and `/c` off the
-// front of `/product/...` and `/catalog/...`).
-test.fixme("a CMS product link opens the product page", async ({ page }) => {
+// The home page's buttons carry whole paths (`/product/SC-ZIM-001`, `/catalog/zestawy`); resolve_internal of
+// lib/cms/links.ts turns them into `/product/roduct` and `/catalog/atalog` (product defect, reported).
+test("a CMS product link opens the product page", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: CMS.home.product_link.label }).click();
   await expect(page).toHaveURL(new RegExp(`/product/${CMS.home.product_link.url_key}$`));

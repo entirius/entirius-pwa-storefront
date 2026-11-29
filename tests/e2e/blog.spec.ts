@@ -22,7 +22,7 @@ async function json_ld(page: Page, type: string) {
 }
 
 test("a blog post shows its heading, byline, contents and authors", async ({ page }) => {
-  test.fixme(!BLOG.published, BLOG.reason);
+  test.skip(!BLOG.published, BLOG.reason);
   await page.goto(POST);
   await expect(page.getByRole("heading", { level: 1, name: "AI in E-Commerce" })).toBeVisible();
   await expect(page.getByText("Anna Kowalska, Tomasz Kwiatkowski, and Ewa Lewandowska")).toBeVisible();
@@ -45,7 +45,7 @@ test("a blog post shows its heading, byline, contents and authors", async ({ pag
 });
 
 test("a blog post links its older and newer neighbours", async ({ page }) => {
-  test.fixme(!BLOG.published, BLOG.reason);
+  test.skip(!BLOG.published, BLOG.reason);
   await page.goto(POST);
   const neighbours = page.getByRole("navigation", { name: "More articles" });
   await expect(neighbours.getByRole("link", { name: /Previous article/ })).toHaveAttribute(
@@ -58,7 +58,7 @@ test("a blog post links its older and newer neighbours", async ({ page }) => {
 });
 
 test("a blog post is an article to crawlers", async ({ page }) => {
-  test.fixme(!BLOG.published, BLOG.reason);
+  test.skip(!BLOG.published, BLOG.reason);
   await page.goto(POST);
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
   await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute("content", /^2025-01-20/);
@@ -79,7 +79,7 @@ test("an unknown blog post or author answers 404", async ({ request }) => {
 });
 
 test("the blog lists the posts newest first under the CMS intro, a tab per category", async ({ page }) => {
-  test.fixme(!BLOG.published, BLOG.reason);
+  test.skip(!BLOG.published, BLOG.reason);
   await page.goto("/blog");
   await expect(page.getByRole("heading", { level: 1, name: "Blog" })).toBeAttached();
   await expect(page.getByText("Entirius Blog").first()).toBeVisible();
@@ -108,7 +108,7 @@ test("the blog lists the posts newest first under the CMS intro, a tab per categ
 });
 
 test("a post links its category and its authors' pages", async ({ page }) => {
-  test.fixme(!BLOG.published, BLOG.reason);
+  test.skip(!BLOG.published, BLOG.reason);
   await page.goto(POST);
   await expect(page.locator("article header").getByRole("link", { name: "Technology" })).toHaveAttribute(
     "href",
@@ -127,7 +127,7 @@ test("a post links its category and its authors' pages", async ({ page }) => {
 });
 
 test("a page past the last one is not found", async ({ page }) => {
-  test.fixme(!BLOG.published, BLOG.reason);
+  test.skip(!BLOG.published, BLOG.reason);
   await page.goto("/blog?page=5");
   await expect(page.locator("[data-blog-posts]")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();

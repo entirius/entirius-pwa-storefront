@@ -4,7 +4,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import { login, save_address, set_default_address, test_account, type BookAddress } from "./support/account";
-import { COUNTRY, PRODUCTS, product_path } from "./support/dataset";
+import { COMPANY, COUNTRY, PRODUCTS, product_path } from "./support/dataset";
 
 // Checkout address step. Signed in, a cart without an address starts from the default address-book entry and
 // the profile's email; one line above each block opens the book in a sheet, picking an entry fills the block
@@ -26,13 +26,13 @@ const HOME: BookAddress = {
 };
 const OFFICE: BookAddress = {
   ...HOME,
-  street: "Florianska 43",
-  city: "Krakow",
-  postcode: "31-021",
-  telephone: "123456789",
+  street: COMPANY.street,
+  city: COMPANY.city,
+  postcode: COMPANY.postcode,
+  telephone: COMPANY.telephone,
   is_company: true,
-  company: "Tester Sp. z o.o.",
-  tax_id: "5252344078",
+  company: COMPANY.name,
+  tax_id: COMPANY.tax_id,
 };
 
 async function to_checkout(page: Page) {
@@ -71,7 +71,8 @@ test("signed in: the default address fills the step and the book sheet swaps it"
   await expect(billing.getByLabel("Street and number")).toHaveValue(HOME.street);
   await expect(billing.getByLabel("Postal code")).toHaveValue(HOME.postcode);
   await expect(page.getByLabel("Request a VAT invoice")).not.toBeChecked();
-  // The whole block changed at once: no rule saw the old country.
+  // The whole block changed at once: no rule saw the old country. (With a Poland-only channel both entries are Polish,
+  // so this country assertion is trivially true.)
   await expect(billing.locator('[data-slot="form-message"]')).toHaveCount(0);
 
   // An edited block is no longer the book entry.
@@ -108,7 +109,7 @@ test("postal code and phone follow the country", async ({ page }) => {
 });
 
 // The demo channel delivers to Poland only, so no second country's format can be chosen.
-test.fixme("postal code and phone follow the country: Germany", async ({ page }) => {
+test.skip("postal code and phone follow the country: Germany", async ({ page }) => {
   await to_checkout(page);
   const billing = page.getByRole("group", { name: "Billing details" });
   const type = async (label: string, value: string) => {

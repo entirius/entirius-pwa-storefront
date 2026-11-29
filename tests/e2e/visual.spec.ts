@@ -12,8 +12,8 @@ import { CATEGORIES, PRODUCTS, catalog_path, product_path } from "./support/data
 //
 // Product photos are masked: they come from the backend media store and decode at
 // their own pace, while what this guards is the brand layer around them (layout,
-// tokens, typography). Prices and names come from the seeded demo dataset (the baselines were taken on it: record them again on macOS
-// after a change of that dataset).
+// tokens, typography). Prices and names come from the seeded demo dataset; the baselines still
+// show the old Emporium dataset, so record them again on macOS against the demo shop before relying on this spec.
 
 // Baselines exist only for macOS (`*-chrome-darwin.png`); on any other platform there is nothing to compare with
 // and the first run would only write new files, so the specs are skipped there.
