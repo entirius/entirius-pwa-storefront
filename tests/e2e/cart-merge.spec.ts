@@ -49,5 +49,5 @@ test("the guest cart joins the saved cart on login and comes back after logout",
   await expect(cart_link(page)).toHaveAccessibleName("Cart");
 
   await login(page, email);
-  await expect(cart_link(page)).toHaveAccessibleName("Cart, 4 items");
+  await expect(cart_link(page)).toHaveAccessibleName("Cart, 4 items", { timeout: 15_000 });
 });

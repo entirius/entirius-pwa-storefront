@@ -40,7 +40,7 @@ test("a category address and the menu follow the language's url keys", async ({ 
   const response = await page.goto(catalog_path(CATEGORIES.listing));
   expect(response?.request().redirectedFrom()?.url()).toMatch(new RegExp(`/catalog/${CATEGORIES.listing.url_key}$`));
   await expect(page).toHaveURL(new RegExp(`/catalog/${CATEGORIES.listing.pl_url_key}$`));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Oddech");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(CATEGORIES.listing.pl_name);
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");

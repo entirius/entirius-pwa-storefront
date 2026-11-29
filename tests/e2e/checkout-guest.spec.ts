@@ -4,7 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import { fill_address } from "./support/checkout";
-import { CHANNEL_KEYS, CHECKOUT_METHODS, CURRENCY, GUEST_EMAIL, LANGUAGE, PRODUCTS, product_path } from "./support/dataset";
+import { CHANNEL_KEYS, METHODS, CURRENCY, GUEST_EMAIL, LANGUAGE, PRODUCTS, product_path } from "./support/dataset";
 
 // Guest checkout end to end: PDP → cart page → address → shipping → payment →
 // review → a real order on the backend → success page. Every run places an order
@@ -39,14 +39,14 @@ test("guest places an order with bank transfer", async ({ page, context }) => {
   await page.getByRole("button", { name: "Continue to payment" }).click();
 
   // Payment: bank transfer, so no gateway redirect.
-  await page.getByRole("radiogroup").getByText(CHECKOUT_METHODS.transfer).click();
+  await page.getByRole("radiogroup").getByText(METHODS.transfer).click();
   await page.getByRole("button", { name: "Continue to review" }).click();
 
   // Review shows what the cart holds.
   await expect(page.getByText("Billing address")).toBeVisible();
   await expect(page.getByText("Anna Tester")).toBeVisible();
   await expect(page.locator("section", { hasText: "Shipping method" })).not.toContainText("Not selected");
-  await expect(page.locator("section", { hasText: "Payment method" })).toContainText(CHECKOUT_METHODS.transfer);
+  await expect(page.locator("section", { hasText: "Payment method" })).toContainText(METHODS.transfer);
 
   // The summary adds up: delivery has its own row, the total is the one of the cart.
   const summary_review = page.getByRole("complementary", { name: "Order summary" });
@@ -115,8 +115,8 @@ test("guest places an order with bank transfer", async ({ page, context }) => {
   const receipt = page.locator("[data-order-receipt]");
   await expect(receipt).toContainText(ref);
   await expect(receipt).toContainText(new RegExp(`Amount to pay\\s*${CURRENCY}`));
-  await expect(receipt).toContainText(CHECKOUT_METHODS.transfer);
-  await expect(receipt).toContainText(CHECKOUT_METHODS.shipping);
+  await expect(receipt).toContainText(METHODS.transfer);
+  await expect(receipt).toContainText(METHODS.shipping);
   await expect(page.getByRole("button", { name: "Print / save the confirmation" })).toBeVisible();
   // A transfer shows a button that copies the payment details.
   await expect(receipt.getByRole("button", { name: "Copy payment details" })).toBeVisible();

@@ -39,7 +39,7 @@ test("the rest of the product page stays the default theme's", async ({ page }) 
 
 // The theme overrides the icon-grid section (a benefits row); no CMS page of the demo shop has one (its sections are hero
 // sliders, image-text, text and category product sliders), so there is no page to show the override on.
-test.fixme("a CMS section of the theme replaces the default one; its tiles stay the default theme's", async ({ page }) => {
+test.skip("a CMS section of the theme replaces the default one; its tiles stay the default theme's", async ({ page }) => {
   await page.goto("/");
   const benefits = page.locator("[data-theme-example-benefits]");
   await expect(benefits.getByRole("heading", { level: 2, name: "Why shop with us" })).toBeVisible();

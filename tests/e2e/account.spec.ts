@@ -4,7 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import { login, test_account } from "./support/account";
-import { CHECKOUT_METHODS, COUNTRY, PRODUCTS, product_path } from "./support/dataset";
+import { METHODS, COUNTRY, PRODUCTS, product_path } from "./support/dataset";
 
 // Logged-in customer: login, profile, address book, token refresh, logout, an order. On the spec's own fixed
 // account (support/account.ts), reset first: no open cart, no saved address, the account's own names.
@@ -62,7 +62,7 @@ test("address book: add, edit, set default, delete", async ({ page }) => {
     await sheet.getByLabel("Last name").fill("Tester");
     await sheet.getByLabel("Street and number").fill(street);
     await sheet.getByLabel("Postal code").fill(COUNTRY.postcode);
-    await sheet.getByLabel("City").fill("Warsaw");
+    await sheet.getByLabel("City").fill(COUNTRY.city);
     await sheet.getByLabel("Phone number").fill("500600700");
     await sheet.getByRole("button", { name: "Save address" }).click();
     await expect(sheet).toBeHidden();
@@ -161,7 +161,7 @@ test("an order placed while logged in shows in my orders and its detail", async 
   await form.getByLabel("Last name").fill("Orders");
   await form.getByLabel("Street and number").fill("Zamowien 3");
   await form.getByLabel("Postal code").fill(COUNTRY.postcode);
-  await form.getByLabel("City").fill("Warsaw");
+  await form.getByLabel("City").fill(COUNTRY.city);
   await form.getByRole("combobox", { name: "Country" }).click();
   await page.getByRole("option", { name: COUNTRY.name }).click();
   await form.getByLabel("Phone number").fill("600100200");
@@ -170,7 +170,7 @@ test("an order placed while logged in shows in my orders and its detail", async 
   await to_shipping.click();
   await page.getByRole("radiogroup").getByRole("radio").first().click();
   await page.getByRole("button", { name: "Continue to payment" }).click();
-  await page.getByRole("radiogroup").getByText(CHECKOUT_METHODS.transfer).click();
+  await page.getByRole("radiogroup").getByText(METHODS.transfer).click();
   await page.getByRole("button", { name: "Continue to review" }).click();
 
   const placed = page.waitForResponse(

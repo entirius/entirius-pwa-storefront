@@ -49,12 +49,12 @@ test("phone: filters open in a sheet", async ({ page }) => {
 });
 
 // The tiles' prices as numbers ("PLN 1,199.00" → 1199), in their order: a reduced tile's lower amount (the struck one is
-// higher; the lowest 30-day price line is left out). A made-to-order product has none and is left out, and so is a
-// configurable's "From PLN x": it shows its cheapest variant and stays under a price range while another of its
-// variants is inside it.
-const tile_prices = async (page: import("@playwright/test").Page) =>
+// higher; the lowest 30-day price line is left out). A made-to-order product has none and is left out. A configurable
+// shows "From PLN x", its cheapest variant: `without_ranges` leaves those out, for a price range, which keeps a
+// configurable while another of its variants is inside the range.
+const tile_prices = async (page: import("@playwright/test").Page, { without_ranges = false } = {}) =>
   (await tiles(page).allInnerTexts())
-    .filter((text) => !/From\s+PLN/.test(text))
+    .filter((text) => !(without_ranges && /From\s+PLN/.test(text)))
     .map((text) => [...text.split("Lowest price")[0].matchAll(/PLN\s*([\d,]+\.\d{2})/g)].map((m) => Number(m[1].replace(/,/g, ""))))
     .filter((amounts) => amounts.length > 0)
     .map((amounts) => Math.min(...amounts));
@@ -89,7 +89,7 @@ test("desktop: narrow by the price range, then reset it", async ({ page }) => {
   await panel.getByRole("button", { name: "Apply (1)" }).click();
   await expect(page).toHaveURL(new RegExp(`r_price=${Math.floor(lowest) + 10}&r_price=`));
   await expect(tiles(page).first()).toBeVisible();
-  expect(Math.min(...(await tile_prices(page)))).toBeGreaterThanOrEqual(Math.floor(lowest) + 10);
+  expect(Math.min(...(await tile_prices(page, { without_ranges: true })))).toBeGreaterThanOrEqual(Math.floor(lowest) + 10);
 
   await panel.getByRole("button", { name: "Reset Price" }).click();
   await expect(panel.getByRole("button", { name: "Reset Price" })).toBeHidden();

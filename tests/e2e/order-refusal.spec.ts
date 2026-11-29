@@ -4,7 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import { fill_address } from "./support/checkout";
-import { CHECKOUT_METHODS, PRODUCTS, product_path } from "./support/dataset";
+import { METHODS, PRODUCTS, product_path } from "./support/dataset";
 
 // `POST orders/` answers 409 with a reason code when the cart cannot become an order (checkout 10.1). The real
 // refusals need a cart broken behind the checkout's back (a sold-out item, an expired code, another tab), so the
@@ -27,7 +27,7 @@ test("a refused order says why and leads to where it is fixed", async ({ page })
   await to_shipping.click();
   await page.getByRole("radiogroup").getByRole("radio").first().click();
   await page.getByRole("button", { name: "Continue to payment" }).click();
-  await page.getByRole("radiogroup").getByText(CHECKOUT_METHODS.transfer).click();
+  await page.getByRole("radiogroup").getByText(METHODS.transfer).click();
   await page.getByRole("button", { name: "Continue to review" }).click();
 
   const place = page.getByRole("button", { name: "Order with obligation to pay" });

@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test } from "@playwright/test";
-import { CATEGORIES, CURRENCY, PRODUCTS, catalog_path, product_path } from "./support/dataset";
+import { CATEGORIES, CURRENCY, OPTIONS, PRODUCTS, catalog_path, product_path } from "./support/dataset";
 
 // Range prices (CONFIGURABLE) show the lowest price and sell a chosen variant;
 // products without a price (CUSTOM) say so and cannot be added to the cart.
@@ -26,8 +26,8 @@ test("configurable product shows its lowest price and sells a chosen variant", a
   await expect(details.getByText(new RegExp(`^${CURRENCY}\\s\\d+\\.\\d{2}$`)).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Choose an option" })).toBeDisabled();
 
-  await details.getByRole("radio", { name: /^Jar\b/ }).click();
-  await details.getByRole("radio", { name: /amber/ }).click();
+  await details.getByRole("radio", { name: OPTIONS.size }).click();
+  await details.getByRole("radio", { name: OPTIONS.in_stock_colour }).click();
   await expect(page).toHaveURL(/[?&]variant=/);
   await expect(page.getByRole("button", { name: "Add to cart" })).toBeEnabled();
 });

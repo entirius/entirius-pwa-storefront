@@ -91,13 +91,26 @@ export const PRODUCTS = {
   bundle: product("SC-ZES-004", "new-job-pack", "pakiet-na-nowa-prace", "New job pack"),
 };
 
-// Checkout of the channel, by the names the storefront shows (Polish whatever the page language: they are the shop's
-// own method names). Shipping: courier 14.99, locker 9.99, pick-up at the shop free; payment: transfer or cash.
+// Checkout of the channel, by the names the storefront shows on a page of each language (`name_t9n` of
+// fixtures/demo/base/50-checkout.nk.yaml). Shipping: courier 14.99, locker 9.99, pick-up at the shop free; payment:
+// transfer or cash. METHODS is the set of LANGUAGE, the one the specs read.
 export const CHECKOUT_METHODS = {
-  shipping: "Kurier Chwil",
-  transfer: "Przelew tradycyjny",
-  cash_on_delivery: "Płatność przy odbiorze",
+  en: {
+    shipping: "Moments courier",
+    locker: "Pick-up at a Moments Locker",
+    shop: "Pick-up at the shop on Zegarmistrzów",
+    transfer: "Bank transfer",
+    cash_on_delivery: "Cash on delivery",
+  },
+  pl: {
+    shipping: "Kurier Chwil",
+    locker: "Odbiór w Skrzynce Chwil",
+    shop: "Odbiór w sklepiku przy Zegarmistrzów",
+    transfer: "Przelew tradycyjny",
+    cash_on_delivery: "Płatność przy odbiorze",
+  },
 };
+export const METHODS = CHECKOUT_METHODS[LANGUAGE];
 // The only country the channel delivers to.
 export const COUNTRY = { name: "Poland", code: "PL", dialling_code: "+48", postcode: "00-001", city: "Warsaw" };
 export const GUEST_EMAIL = "guest-e2e@example.com";
@@ -111,6 +124,7 @@ export const CATEGORIES = {
     url_key: "breath",
     pl_url_key: "oddech",
     name: "Breath",
+    pl_name: "Oddech",
     description: "Jars of moments for a short break during the day.",
     tiles: 14,
     // Breadcrumbs above it (Home > ...), by name.
@@ -139,6 +153,8 @@ export const SPECS = {
   brand: "Homecoming Station",
   collection: "Warmth of Home",
   weight: "65 g",
+  collection_label: "Collection",
+  weight_label: "Memory weight",
   multi_label: "Gift options",
   multi_values: "Ribbon, Label with a name, Gift box",
 };
@@ -169,6 +185,37 @@ export const FILTER = {
   search: { label: "Four Seasons", value: "cztery-pory-roku" },
 };
 
+// The specification links of PRODUCTS.simple: a value that is a catalog filter links to the listing of the product's
+// category (its url_key in the page's language) with the filter in the query; one that is not stays plain text.
+export const SPEC_LINKS = {
+  category: "silence-collection",
+  pl_category: "kolekcja-cisza",
+  filters: [
+    { text: "Silence", query: "q_series=cisza" },
+    { text: "Morning", query: "q_pora-dnia=poranek" },
+  ],
+  plain_text: "17 °C",
+};
+
+// The options of PRODUCTS.alerting as the picker names them: a variant is a light colour and a size; the Jar in rose is
+// sold out, the Jar in amber is in stock.
+export const OPTIONS = {
+  sold_out_colour: /rose/,
+  in_stock_colour: /amber/,
+  size: /^Jar\b/,
+  sold_out_label: "Light colour rose, Size Jar",
+};
+
+// A company's entry of the address book (Polish: the channel delivers to Poland only).
+export const COMPANY = {
+  street: "Florianska 43",
+  city: "Krakow",
+  postcode: "31-021",
+  telephone: "123456789",
+  name: "Tester Sp. z o.o.",
+  tax_id: "5252344078",
+};
+
 // The variants of PRODUCTS.alerting (A hug: sizes Pocket / Jar / Crate, light colours): the Jar in amber is in stock
 // (40), the Jar in rose and the Crate in gold are sold out (0). The seed's own waiting requests sit on `demand`
 // (package role `stock_alert_demand_sku`): no spec touches it.
@@ -181,7 +228,7 @@ export const VARIANTS = {
 // The blog (ContentDB `blog-post` documents and the /blog pages of the storefront). The posts of the package are the
 // test overlay's, published on the hidden channel `sloik-bdd` and routed as `bdd-post-*`; the demo channel's journal
 // is made of CMS pages (/dziennik-*), so a storefront built for CHANNEL has no /blog post, author or category to
-// show. The specs that need them are marked fixme until the demo channel publishes posts.
+// show. The specs that need them are skipped until the demo channel publishes posts.
 export const BLOG = {
   published: false,
   reason: "the demo channel publishes no blog post under /blog: the package's posts (bdd-post-*) are on the hidden channel sloik-bdd",
@@ -193,11 +240,12 @@ export const BLOG = {
   },
 };
 
-// Delivery to a pickup point: the method "Odbiór w Skrzynce Chwil" delivers to lockers of one point type (Skrzynka
-// Chwil, the package's `pickup_point_type`); WAW01A stands at 52.2297, 21.0122 in Warszawa (the seed spells the city
-// the Polish way).
+// Delivery to a pickup point: the locker method is a `pickup_point` method, which takes the points of every type
+// (lib/delivery-points/point-types.ts); WAW01A stands at 52.2297, 21.0122 in Warszawa (the seed spells the city the
+// Polish way), next to a Punkt Chwil and a showroom.
 export const PICKUP = {
-  method: /Odbiór w Skrzynce Chwil/,
+  method: new RegExp(METHODS.locker),
+  other_types: ["Punkt Chwil Warszawa Centrum", "Salon Chwil Warszawa Mokotów"],
   carrier: "Skrzynka Chwil",
   search: "Warszawa",
   point: "Skrzynka Chwil WAW01A",
@@ -208,15 +256,16 @@ export const PICKUP = {
 
 // Discount rules of the demo channel (package `discount-rules.json`): CIEPLO10 takes 10 % off a first order, guests
 // included, no dates (the carts of these specs: 19.99 -> 17.99, twice 39.98 -> 35.98). WYPRZEDAZ (20 %) runs in a
-// season only. The gift rule SLOIK_PREZENT_150 gives one accessory from 150.00 up and does not combine with another
-// rule.
+// season only. The gift rule SLOIK_PREZENT_150 gives one accessory from 150.00 up; it and CIEPLO10 both have
+// combine_with_other_rules off.
 export const DISCOUNT = { code: "CIEPLO10", unknown_code: "NOT-A-CODE" };
 export const GRATIS = {
   threshold: "150.00",
   // Two shelves for three jars are over it (2 x 79.99), one is not.
   product: { sku: "SC-AKC-001", url_key: "shelf-for-three-jars", pl_url_key: "polka-na-trzy-sloiki", name: "Shelf for three jars" },
-  gift: { sku: "SC-AKC-008", name: "Cotton ribbon" },
-  reason: "carts over 150.00 offer no gift here: the rule SLOIK_PREZENT_150 is active in the admin API, yet `gratis.is_available` stays false",
+  // Two of the pool's eight accessories (a gift is charged its price here, as in the cart's total).
+  gift: { sku: "SC-AKC-008", name: "Cotton ribbon", price: "7.99" },
+  other_gift: { sku: "SC-AKC-009", name: "Labels to write on", price: "9.99" },
 };
 
 // The CMS documents of the demo layer (universe/content/pages): the home page, the workshop, the contact and the

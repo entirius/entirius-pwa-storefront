@@ -5,9 +5,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { login, test_account } from "./support/account";
 import { fill_address } from "./support/checkout";
-import { CHECKOUT_METHODS, COUNTRY, PICKUP, PRODUCTS, product_path } from "./support/dataset";
+import { METHODS, COUNTRY, PICKUP, PRODUCTS, product_path } from "./support/dataset";
 
-// Delivery to a pickup point: the seed's pick-up method "Odbiór w Skrzynce Chwil" (lockers of one point type) of the
+// Delivery to a pickup point: the seed's locker method (a `pickup_point` method: the points of every type) of the
 // demo channel, with the points of django_deliverypoints. The local config has no map key, so the picker is the
 // list: a search, "Near me" and the points.
 
@@ -56,13 +56,13 @@ test("a parcel locker chosen from the list goes with the order", async ({ page, 
   await page.locator("main").getByRole("button", { name: "Search", exact: true }).click();
   const locker = points(page).getByRole("radio", { name: new RegExp(PICKUP.point) });
   await expect(locker).toBeVisible();
-  // The build of the demo shop sets no DELIVERY_POINTS.TYPES_BY_METHOD, so the list holds the points of every type
-  // in Warszawa (the locker, a Punkt Chwil, a showroom); a filter by the method's type is not exercised here.
+  // A `pickup_point` method takes the points of every type: the locker, a Punkt Chwil and a showroom of Warszawa.
+  for (const name of PICKUP.other_types) await expect(points(page)).toContainText(name);
 
   await locker.click();
   await expect(to_payment).toBeEnabled();
   await to_payment.click();
-  await page.getByRole("radiogroup").getByText(CHECKOUT_METHODS.transfer).click();
+  await page.getByRole("radiogroup").getByText(METHODS.transfer).click();
   await page.getByRole("button", { name: "Continue to review" }).click();
   const shipping = page.locator("section", { hasText: "Shipping method" });
   await expect(shipping).toContainText(PICKUP.point);
@@ -100,6 +100,7 @@ test.describe("near me", () => {
     const row = points(page).locator("label").first();
     await expect(row).toContainText("0 km");
     await expect(row).toContainText(PICKUP.carrier);
+    for (const name of PICKUP.other_types) await expect(points(page)).toContainText(name);
 
     await nearest.click();
     await expect(page.getByRole("button", { name: "Continue to payment" })).toBeEnabled();

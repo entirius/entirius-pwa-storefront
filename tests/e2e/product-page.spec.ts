@@ -4,7 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import { without_cookie_banner } from "./support/consent";
-import { CATEGORIES, PICTURES, PRODUCTS, catalog_path, product_path } from "./support/dataset";
+import { CATEGORIES, PICTURES, PRODUCTS, SPEC_LINKS, catalog_path, product_path } from "./support/dataset";
 
 // Product page: swipe gallery with a full-screen viewer, related in-stock products, the sticky buy bar on
 // phones, no stepper for a single piece, specification values linking into the catalog.
@@ -159,12 +159,12 @@ test.describe("single piece", () => {
 test("specification values that are catalog filters link to the filtered listing", async ({ page }) => {
   await page.goto(product_path(PRODUCTS.simple));
   const specs = page.getByRole("region", { name: "Specifications" });
-  // The link names the product's category by its key (idx) or its url key, whichever the storefront writes.
-  const listing = /^\/catalog\/(kolekcja-cisza|silence-collection)/;
-  await expect(specs.getByRole("link", { name: "Silence", exact: true })).toHaveAttribute("href", new RegExp(`${listing.source}\\?q_series=cisza$`));
-  await expect(specs.getByRole("link", { name: "Morning", exact: true })).toHaveAttribute("href", new RegExp(`${listing.source}\\?q_pora-dnia=poranek$`));
+  // The link names the product's category by its url_key in the page's language.
+  for (const { text, query } of SPEC_LINKS.filters) {
+    await expect(specs.getByRole("link", { name: text, exact: true })).toHaveAttribute("href", `/catalog/${SPEC_LINKS.category}?${query}`);
+  }
   // A value that is no filter stays plain text.
-  await expect(specs.getByRole("link", { name: "17 °C" })).toHaveCount(0);
+  await expect(specs.getByRole("link", { name: SPEC_LINKS.plain_text })).toHaveCount(0);
 });
 
 test("catalog: pagination above and below the list, no single-piece label by default", async ({ page }) => {

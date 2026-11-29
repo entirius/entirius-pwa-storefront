@@ -46,7 +46,7 @@ test("sitemap.xml lists pages, categories and products that exist", async ({ req
 });
 
 test("sitemap.xml lists the blog posts and authors", async ({ request }) => {
-  test.fixme(!BLOG.published, BLOG.reason);
+  test.skip(!BLOG.published, BLOG.reason);
   const urls = [...(await (await request.get("/sitemap.xml")).text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   expect(urls.some((u) => new URL(u).pathname === "/blog")).toBe(true);
   expect(urls.some((u) => u.endsWith(`/blog/${BLOG.slugs.ai}`))).toBe(true);
