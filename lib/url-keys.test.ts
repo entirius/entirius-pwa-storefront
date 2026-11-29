@@ -2,8 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { link_keys, link_target } from "./url-keys";
+
+vi.mock("@/_CONFIG/countries.config.json", () => ({ default: { default: {}, pl: {} } }));
 
 describe("link_target", () => {
   it("reads the explicit types", () => {
@@ -16,7 +18,18 @@ describe("link_target", () => {
     expect(link_target("internal", "c/games")).toEqual({ kind: "catalog", key: "games" });
   });
 
+  it("reads a whole shop path, with or without the profile prefix", () => {
+    expect(link_target("internal", "/product/SC-ZIM-001")).toEqual({ kind: "product", key: "SC-ZIM-001" });
+    expect(link_target("internal", "/catalog/zestawy")).toEqual({ kind: "catalog", key: "zestawy" });
+    expect(link_target("internal", "/pl/catalog/zestawy")).toEqual({ kind: "catalog", key: "zestawy" });
+    expect(link_target("internal", "/pl/p/chair?x=1")).toEqual({ kind: "product", key: "chair" });
+  });
+
   it("ignores everything else", () => {
+    expect(link_target("internal", "/pricing")).toBeNull();
+    expect(link_target("internal", "/contact")).toBeNull();
+    expect(link_target("internal", "https://example.com/p/x")).toBeNull();
+    expect(link_target("internal", "/catalog")).toBeNull();
     expect(link_target("internal", "/about-us")).toBeNull();
     expect(link_target("internal", "/c/")).toBeNull();
     expect(link_target("cms", "games")).toBeNull();

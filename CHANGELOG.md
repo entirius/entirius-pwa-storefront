@@ -168,6 +168,10 @@ All notable changes to this project are documented here. The format follows
   `Bearer <token>` and, with no refresh policy, was never retried after an expired token. A route's `Authorization`
   header is always a Bearer now, and the shipping selection refreshes the token like the rest of the checkout. Guests
   still send no `Authorization` header.
+- A CMS link written as a whole path (`/product/SC-ZIM-001`, `/catalog/zestawy`, `/pl/catalog/zestawy`) or a page
+  whose address starts with `p` or `c` (`/contact`, `/pricing`) opens as typed instead of being cut to
+  `/product/roduct`, `/catalog/atalog`. Query strings and fragments of internal links are kept, a country profile
+  prefix typed in the CMS is not doubled, and an absolute address (`https://…`, `mailto:`) is left as it is.
 - The header no longer moves sideways between pages on a wide screen: a page that streams in is first no taller than
   the window, so the vertical scrollbar went away and came back on every navigation and the centred header and menu
   shifted by half its width (7.5 px at 2560 px). The scrollbar's room is now always kept (`scrollbar-gutter: stable`

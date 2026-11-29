@@ -3,10 +3,11 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import type { CmsButtonLook, CmsLink } from "@entirius/storefront-sdk/cms";
-import { link_target } from "@/lib/url-keys";
+import { is_absolute_link, link_target, parse_internal, shop_path } from "@/lib/url-keys";
 
 // `internal` is what the CMS editor saves (`custom_buttons[].type`), with the CMS link convention in `url`:
-// `/p/<url_key>` product, `/c/<url_key>` category, anything else a CMS page route. The other types are explicit
+// `/p/<url_key>` product, `/c/<url_key>` category, the whole route (`/product/<url_key>`, `/catalog/<url_key>`),
+// either with a country profile prefix (`/pl/...`), anything else a CMS page route. The other types are explicit
 // targets.
 export type CmsButtonType = "internal" | "catalog" | "product" | "cms" | "external";
 
@@ -15,12 +16,12 @@ const LOOKS = new Set<string>(["default", "leading", "destructive", "outline", "
 
 // CMS link convention → storefront route (the country prefix comes from <Link>).
 function resolve_internal(url: string): string {
-  const path = url.startsWith("/") ? url : `/${url}`;
-  const [, prefix, key] = path.match(/^\/(p|c)\/?([^/?#]*)/) ?? [];
-  if (prefix === "p" && key) return `/product/${key}`;
+  if (is_absolute_link(url)) return url;
+  const parsed = parse_internal(url);
   // `/c/` with no key has no catalog root to land on — the home page lists categories.
-  if (prefix === "c") return key ? `/catalog/${key}` : "/";
-  return path;
+  if (parsed?.kind === "catalog" && !parsed.key) return "/";
+  if (parsed?.key) return `/${parsed.kind}/${parsed.key}${parsed.rest}`;
+  return shop_path(url);
 }
 
 // `key`: the active language's url key of the catalog / product the button points at (replaces the typed one).
