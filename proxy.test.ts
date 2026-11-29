@@ -27,4 +27,46 @@ describe("proxy", () => {
     expect(response.cookies.get("ch")).toBeDefined();
     expect(response.cookies.get("lg")).toBeDefined();
   });
+
+  describe("the visitor's choices (ct, lg, cr, ch)", () => {
+    const CHOICES = ["ct", "lg", "cr", "ch"];
+    const decided = async () => {
+      const first = await proxy(request("/cart", ""));
+      return Object.fromEntries(CHOICES.map((name) => [name, first.cookies.get(name)?.value]));
+    };
+    const header = (values: Record<string, string | undefined>) =>
+      Object.entries(values).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join("; ");
+
+    it("writes a missing one, with the attributes of the browser's own writes", async () => {
+      const first = await proxy(request("/cart", ""));
+      for (const name of ["lg", "cr", "ch"]) {
+        const cookie = first.cookies.get(name);
+        expect(cookie, name).toMatchObject({ path: "/", maxAge: 60 * 60 * 24 * 30, secure: true, sameSite: "lax" });
+      }
+    });
+
+    it("leaves the browser's cookie alone when it holds what the proxy would decide", async () => {
+      const response = await proxy(request("/cart", header(await decided())));
+      for (const name of CHOICES) expect(response.cookies.get(name), name).toBeUndefined();
+    });
+
+    it("does not bring back the old value from a response that was in flight during a switch", async () => {
+      // The request left with the old language; the browser has since switched, and the response must not say so.
+      const { lg } = await decided();
+      const response = await proxy(request("/cart", header({ ...(await decided()), lg })));
+      expect(response.cookies.get("lg")).toBeUndefined();
+    });
+
+    it("corrects a value the profile does not offer", async () => {
+      const { lg } = await decided();
+      const response = await proxy(request("/cart", `lg=xx; cr=xxx`));
+      expect(response.cookies.get("lg")?.value).toBe(lg);
+      expect(response.cookies.get("cr")?.value).toBeDefined();
+    });
+
+    it("no longer touches the theme cookie", async () => {
+      const response = await proxy(request("/cart", "th=dark"));
+      expect(response.cookies.get("th")).toBeUndefined();
+    });
+  });
 });

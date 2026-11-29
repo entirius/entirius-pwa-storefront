@@ -15,8 +15,11 @@ import { DEFAULT_PROFILE } from "@/lib/profile-path";
 import { localized_catalog_key, route_exists } from "@/utils/route-exists";
 
 
+// The attributes of the browser's own cookie writes (API/access/api.client-access.ts).
+const CLIENT_COOKIE = { path: "/", maxAge: 60 * 60 * 24 * 30, secure: true, sameSite: "lax" } as const;
+
 export default async function proxy(request: NextRequest) {
-  const { ct, lg, cr, th, ch, visited, geo } = geo_CF_helper(request);
+  const { ct, lg, cr, ch, visited, geo } = geo_CF_helper(request);
 
   // Content-Security-Policy with a fresh nonce: on the request, where Next.js reads the nonce for its scripts while
   // rendering, and on the response (finish).
@@ -52,12 +55,15 @@ export default async function proxy(request: NextRequest) {
 
   const finish = (res: NextResponse) => {
     if (!res.headers.has("content-security-policy")) res.headers.set("content-security-policy", csp);
-    if (ct) res.cookies.set("ct", ct);
-    if (lg) res.cookies.set("lg", lg);
-    if (cr) res.cookies.set("cr", cr);
-    if (th) res.cookies.set("th", th);
+    // ct, lg, cr and ch are the visitor's choices (the locale switch writes them from the browser); the proxy writes one
+    // only where it decided another value than the request carried (the profile's default for a missing cookie, a
+    // corrected one), with the attributes the browser's own writes have. Echoing the request's value would bring an
+    // old language or currency back from a response that was in flight during a switch, and would turn the 30-day
+    // cookie into a session cookie on every page.
+    for (const [name, value] of Object.entries({ ct, lg, cr, ch })) {
+      if (value && request.cookies.get(name)?.value !== value) res.cookies.set(name, value, CLIENT_COOKIE);
+    }
     if (ch) {
-      res.cookies.set("ch", ch);
       // ch_key = the channel's checkout API key (x-api-key for the cart/checkout
       // API). Non-HttpOnly on purpose: client components read it via document.cookie
       // to build requests. It is a guest-checkout key, already client-visible by design.
