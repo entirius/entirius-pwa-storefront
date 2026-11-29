@@ -22,8 +22,8 @@ const items: Record<string, CartItem> = {
 const fetch_method = vi.fn();
 const api = { FETCH_METHOD: fetch_method } as unknown as ReturnType<typeof create_api>;
 
-const make_access = (cid: string | undefined) => {
-  const cookies = new Map<string, string>(cid ? [["cid", cid]] : []);
+const make_access = (cid: string | undefined, others: Record<string, string> = {}) => {
+  const cookies = new Map<string, string>([...(cid ? [["cid", cid] as [string, string]] : []), ...Object.entries(others)]);
   return {
     cookies,
     access: {
@@ -84,5 +84,62 @@ describe("cart_query", () => {
 
     expect(fetch_method).toHaveBeenCalledTimes(1);
     expect(cookies.get("cid")).toBe("old-cart");
+  });
+
+  describe("cart language", () => {
+    const body_of = (call: number) => JSON.parse(fetch_method.mock.calls[call][1].body);
+
+    it("creates the cart in the visitor's language and remembers it", async () => {
+      fetch_method.mockResolvedValueOnce([null, { cart_id: "new-cart" }]);
+      const { access, cookies } = make_access(undefined, { lg: "en" });
+
+      await run(access);
+
+      expect(body_of(0).language_code).toBe("en");
+      expect(cookies.get("cid")).toBe("new-cart");
+      expect(cookies.get("cl")).toBe("en");
+    });
+
+    it("sends no language_code for a visitor without a language cookie", async () => {
+      fetch_method.mockResolvedValueOnce([null, { cart_id: "new-cart" }]);
+      const { access, cookies } = make_access(undefined);
+
+      await run(access);
+
+      expect(body_of(0)).not.toHaveProperty("language_code");
+      expect(cookies.has("cl")).toBe(false);
+    });
+
+    it("keeps patching a cart made in the visitor's language", async () => {
+      fetch_method.mockResolvedValueOnce([null, { cart_id: "old-cart" }]);
+      const { access } = make_access("old-cart", { lg: "en", cl: "en" });
+
+      await run(access);
+
+      expect(fetch_method.mock.calls.map(([, init]) => init.method)).toEqual(["PATCH"]);
+    });
+
+    it("closes a cart made in another language and creates one in the new language with the same items", async () => {
+      fetch_method
+        .mockResolvedValueOnce([null, undefined])
+        .mockResolvedValueOnce([null, { cart_id: "pl-cart" }]);
+      const { access, cookies } = make_access("en-cart", { lg: "pl", cl: "en" });
+
+      await run(access);
+
+      expect(fetch_method.mock.calls.map(([, init]) => init.method)).toEqual(["DELETE", "POST"]);
+      expect(body_of(1)).toEqual({ items: [{ sku: "A", quantity: 2 }], currency_code: "EUR", language_code: "pl" });
+      expect(cookies.get("cid")).toBe("pl-cart");
+      expect(cookies.get("cl")).toBe("pl");
+    });
+
+    it("rebuilds a cart that does not say which language it was made in (made before the cookie)", async () => {
+      fetch_method.mockResolvedValueOnce([null, undefined]).mockResolvedValueOnce([null, { cart_id: "new-cart" }]);
+      const { access } = make_access("legacy-cart", { lg: "en" });
+
+      await run(access);
+
+      expect(fetch_method.mock.calls.map(([, init]) => init.method)).toEqual(["DELETE", "POST"]);
+    });
   });
 });

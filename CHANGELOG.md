@@ -172,6 +172,9 @@ All notable changes to this project are documented here. The format follows
   whose address starts with `p` or `c` (`/contact`, `/pricing`) opens as typed instead of being cut to
   `/product/roduct`, `/catalog/atalog`. Query strings and fragments of internal links are kept, a country profile
   prefix typed in the CMS is not doubled, and an absolute address (`https://…`, `mailto:`) is left as it is.
+- The cart, and with it the shipping and payment method names, cart messages and the order's data, follows the
+  visitor's language: the cart is created in it, and a visitor who switches language gets a new cart in the new
+  language with the same items instead of keeping the channel's default language.
 - The header no longer moves sideways between pages on a wide screen: a page that streams in is first no taller than
   the window, so the vertical scrollbar went away and came back on every navigation and the centred header and menu
   shifted by half its width (7.5 px at 2560 px). The scrollbar's room is now always kept (`scrollbar-gutter: stable`
