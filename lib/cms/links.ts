@@ -29,7 +29,8 @@ export function resolve_cms_href(type: CmsButtonType, url: string, key?: string)
   switch (type) {
     case "internal": {
       const target = link_target(type, url);
-      return key && target ? `/${target.kind === "product" ? "product" : "catalog"}/${key}` : resolve_internal(url);
+      if (!key || !target) return resolve_internal(url);
+      return `/${target.kind}/${key}${parse_internal(url)?.rest ?? ""}`;
     }
     case "catalog":
       return `/catalog/${key ?? url}`;
@@ -53,14 +54,15 @@ export function cms_links(value: unknown, keys: ReadonlyMap<string, string>): Cm
     const kind: CmsButtonType = typeof type === "string" && TYPES.has(type) ? (type as CmsButtonType) : "internal";
     const target = link_target(kind, url);
     const href = resolve_cms_href(kind, url, target ? keys.get(`${target.kind}:${target.key}`) : undefined);
-    const external = kind === "external";
+    // An absolute address or a bare fragment is no shop path, whatever its type: it gets no profile prefix.
+    const external = kind === "external" || is_absolute_link(url);
     return [
       {
         label,
         href,
         external,
         // A bare "#fragment" is an in-page link (for example the cookie preferences marker): same tab.
-        new_tab: external && !url.startsWith("#"),
+        new_tab: kind === "external" && !url.startsWith("#"),
         look: typeof dye === "string" && LOOKS.has(dye) ? (dye as CmsButtonLook) : null,
       },
     ];

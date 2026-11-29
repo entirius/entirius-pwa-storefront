@@ -25,7 +25,13 @@ describe("link_target", () => {
     expect(link_target("internal", "/pl/p/chair?x=1")).toEqual({ kind: "product", key: "chair" });
   });
 
+  it("reads the key and nothing after it", () => {
+    expect(link_target("internal", "/p/chair/extra")).toEqual({ kind: "product", key: "chair" });
+    expect(link_target("internal", "/catalog/toys/")).toEqual({ kind: "catalog", key: "toys" });
+  });
+
   it("ignores everything else", () => {
+    expect(link_target("internal", "/pl//evil.example")).toBeNull();
     expect(link_target("internal", "/pricing")).toBeNull();
     expect(link_target("internal", "/contact")).toBeNull();
     expect(link_target("internal", "https://example.com/p/x")).toBeNull();

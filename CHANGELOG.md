@@ -171,8 +171,11 @@ All notable changes to this project are documented here. The format follows
   still send no `Authorization` header.
 - A CMS link written as a whole path (`/product/SC-ZIM-001`, `/catalog/zestawy`, `/pl/catalog/zestawy`) or a page
   whose address starts with `p` or `c` (`/contact`, `/pricing`) opens as typed instead of being cut to
-  `/product/roduct`, `/catalog/atalog`. Query strings and fragments of internal links are kept, a country profile
-  prefix typed in the CMS is not doubled, and an absolute address (`https://…`, `mailto:`) is left as it is.
+  `/product/roduct`, `/catalog/atalog`. The query and fragment of a product or category link are kept (also when the
+  key is replaced by the language's own), path segments after the key are dropped as before, and a country profile
+  prefix typed in the CMS is not doubled. An absolute address (`https://…`, `mailto:`, `tel:`), a bare `#fragment` or
+  a protocol-relative one is left as it is and gets no profile prefix, and `/pl//host` stays a path of the shop
+  instead of turning into a link to another site.
 - The cart, and with it the shipping and payment method names, cart messages and the order's data, follows the
   visitor's language: the cart is created in it, and a visitor who switches language gets a new cart in the new
   language with the same items instead of keeping the channel's default language.

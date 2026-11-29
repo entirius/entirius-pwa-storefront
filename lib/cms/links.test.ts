@@ -28,10 +28,25 @@ describe("resolve_cms_href", () => {
     expect(resolve_cms_href("internal", "/catalogue")).toBe("/catalogue");
   });
 
-  it("keeps what follows the key: more segments, a query, a fragment", () => {
+  it("keeps the query and fragment after the key, drops segments after it", () => {
     expect(resolve_cms_href("internal", "/p/chair?variant=2#reviews")).toBe("/product/chair?variant=2#reviews");
     expect(resolve_cms_href("internal", "/catalog/toys?page=2")).toBe("/catalog/toys?page=2");
-    expect(resolve_cms_href("internal", "/c/toys/")).toBe("/catalog/toys/");
+    expect(resolve_cms_href("internal", "/c/toys#top")).toBe("/catalog/toys#top");
+    expect(resolve_cms_href("internal", "/c/toys/")).toBe("/catalog/toys");
+    expect(resolve_cms_href("internal", "/p/chair/extra")).toBe("/product/chair");
+    expect(resolve_cms_href("internal", "/product/chair/extra?x=1")).toBe("/product/chair?x=1");
+  });
+
+  it("keeps the query and fragment when the key is replaced by the active language's", () => {
+    expect(resolve_cms_href("internal", "/p/chair?variant=2#reviews", "krzeslo")).toBe("/product/krzeslo?variant=2#reviews");
+    expect(resolve_cms_href("internal", "/pl/c/toys/extra?page=2", "zabawki")).toBe("/catalog/zabawki?page=2");
+  });
+
+  it("keeps a profile prefix followed by a second slash on the shop", () => {
+    for (const url of ["/pl//evil.example", "/pl/\\evil.example", "/pl///evil.example"]) {
+      expect(resolve_cms_href("internal", url)).toBe(url);
+    }
+    expect(resolve_cms_href("internal", "/\\evil.example")).toBe("/\\evil.example");
   });
 
   it("drops the profile prefix, which <Link> adds back for the visitor's country", () => {
@@ -103,9 +118,20 @@ describe("cms_links", () => {
     expect(cms_links(rows, keys).map((link) => link.href)).toEqual(["/catalog/toys", "/catalog/toys", "/catalog/toys"]);
   });
 
-  it("keeps an absolute address of an internal button off the shop", () => {
-    const [link] = cms_links([{ url: "https://example.com/p/x", label: "Away", type: "internal" }], keys);
-    expect(link.href).toBe("https://example.com/p/x");
+  it("keeps an absolute address or a bare fragment of an internal button off the shop paths", () => {
+    const rows = ["https://example.com/p/x", "mailto:a@b.pl", "tel:+48123456789", "#cookies", "//cdn.example.com/x"].map(
+      (url) => ({ url, label: "Away", type: "internal" }),
+    );
+    for (const [i, link] of cms_links(rows, keys).entries()) {
+      expect(link.href).toBe(rows[i].url);
+      expect(link.external).toBe(true);
+      expect(link.new_tab).toBe(false);
+    }
+  });
+
+  it("keeps a shop path of an internal button on the shop", () => {
+    const [link] = cms_links([{ url: "/pl/contact", label: "Write", type: "internal" }], keys);
+    expect(link).toMatchObject({ href: "/contact", external: false, new_tab: false });
   });
 
   it("reads a button without a type as the editor's internal link", () => {

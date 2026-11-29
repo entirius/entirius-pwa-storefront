@@ -15,7 +15,8 @@ export type KeyKind = "catalog" | "product";
 export type LinkTarget = { kind: KeyKind; key: string };
 
 // An address the editor typed that leaves the shop's own routes alone: `https://…`, `//host`, `mailto:`, `#fragment`.
-const ABSOLUTE = /^([a-z][a-z0-9+.-]*:|\/\/|#)/i;
+// `//host`, `/\host` and `\\host` are protocol-relative: a browser takes them off the shop.
+const ABSOLUTE = /^([a-z][a-z0-9+.-]*:|[/\\]{2}|#)/i;
 const PROFILES = Object.keys(countries).filter((profile) => profile !== DEFAULT_PROFILE);
 
 export function is_absolute_link(url: string): boolean {
@@ -28,16 +29,20 @@ export function shop_path(url: string): string {
   const path = url.startsWith("/") ? url : `/${url}`;
   const [, head, tail = ""] = path.match(/^\/([^/?#]+)(.*)$/) ?? [];
   if (!head || !PROFILES.includes(head)) return path;
+  // `/pl//evil.example` would become `//evil.example`, an address off the shop: keep it as typed.
+  if (/^[/\\]{2}/.test(tail)) return path;
   return tail.startsWith("/") ? tail : `/${tail}`;
 }
 
 // A catalog or a product in an internal link: the editor's convention (`/p/<key>`, `/c/<key>`) or the whole route
-// (`/product/<key>`, `/catalog/<key>`); `rest` is what follows the key (more segments, a query, a fragment).
-// A page that merely starts with the letter (`/pricing`, `/contact`) is no target.
+// (`/product/<key>`, `/catalog/<key>`); `rest` is the query and fragment after the key. Path segments after the
+// key are dropped (neither route has any), as the shorthand always did. A page that merely starts with the letter
+// (`/pricing`, `/contact`) is no target.
 export function parse_internal(url: string): { kind: KeyKind; key: string; rest: string } | null {
   if (is_absolute_link(url)) return null;
-  const [, route, key = "", rest = ""] = shop_path(url).match(/^\/(product|catalog|p|c)(?:\/([^/?#]*))?(.*)$/) ?? [];
-  if (!route || (rest && !/^[/?#]/.test(rest))) return null;
+  const [, route, key = "", , rest = ""] =
+    shop_path(url).match(/^\/(product|catalog|p|c)(?:\/([^/?#]*))?((?:\/[^?#]*)?)([?#].*)?$/) ?? [];
+  if (!route) return null;
   return { kind: route === "p" || route === "product" ? "product" : "catalog", key, rest };
 }
 
