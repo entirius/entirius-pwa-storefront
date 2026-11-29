@@ -229,6 +229,7 @@ export const VARIANTS = {
 // test overlay's, published on the hidden channel `sloik-bdd` and routed as `bdd-post-*`; the demo channel's journal
 // is made of CMS pages (/dziennik-*), so a storefront built for CHANNEL has no /blog post, author or category to
 // show. The specs that need them are skipped until the demo channel publishes posts.
+// The journal pages of the demo channel are CMS pages, covered by journal.spec.ts.
 export const BLOG = {
   published: false,
   reason: "the demo channel publishes no blog post under /blog: the package's posts (bdd-post-*) are on the hidden channel sloik-bdd",
@@ -256,16 +257,16 @@ export const PICKUP = {
 
 // Discount rules of the demo channel (package `discount-rules.json`): CIEPLO10 takes 10 % off a first order, guests
 // included, no dates (the carts of these specs: 19.99 -> 17.99, twice 39.98 -> 35.98). WYPRZEDAZ (20 %) runs in a
-// season only. The gift rule SLOIK_PREZENT_150 gives one accessory from 150.00 up; it and CIEPLO10 both have
-// combine_with_other_rules off.
+// season only. The gift rule SLOIK_PREZENT_150 (code PREZENT150) gives one accessory from 150.00 up, counted after the
+// discounts; CIEPLO10 combines with it.
 export const DISCOUNT = { code: "CIEPLO10", unknown_code: "NOT-A-CODE" };
 export const GRATIS = {
   threshold: "150.00",
   // Two shelves for three jars are over it (2 x 79.99), one is not.
   product: { sku: "SC-AKC-001", url_key: "shelf-for-three-jars", pl_url_key: "polka-na-trzy-sloiki", name: "Shelf for three jars" },
-  // Two of the pool's eight accessories (a gift is charged its price here, as in the cart's total).
-  gift: { sku: "SC-AKC-008", name: "Cotton ribbon", price: "7.99" },
-  other_gift: { sku: "SC-AKC-009", name: "Labels to write on", price: "9.99" },
+  // Two of the pool's eight accessories (a picked gift costs 1.00 here, as in the cart's total).
+  gift: { sku: "SC-AKC-008", name: "Cotton ribbon", price: "1.00" },
+  other_gift: { sku: "SC-AKC-009", name: "Labels to write on", price: "1.00" },
 };
 
 // The CMS documents of the demo layer (universe/content/pages): the home page, the workshop, the contact and the
