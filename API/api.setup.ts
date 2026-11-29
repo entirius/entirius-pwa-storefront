@@ -274,8 +274,13 @@ export function create_fetch_engine(access: API_ACCESS) {
           // if value is null/undefined, skip this header
           if (value == null) continue;
 
-          // The accounts and checkout services take a customer's token as `Bearer <token>`, never raw.
-          headers[header_key] = header_key.toLowerCase() === "authorization" ? `Bearer ${value}` : String(value);
+          // The accounts and checkout services take a customer's token as `Bearer <token>`, never raw; an empty
+          // cookie is no token (a bare `Bearer ` would cost a 401 before the refresh).
+          if (header_key.toLowerCase() === "authorization") {
+            if (value !== "") headers[header_key] = `Bearer ${value}`;
+            continue;
+          }
+          headers[header_key] = String(value);
           continue;
         }
 

@@ -248,6 +248,16 @@ describe("FETCH_METHOD customer credentials", () => {
     expect(fetch.mock.calls[0][1]?.headers?.Authorization).toBe("Bearer tok123");
   });
 
+  it("sends no Authorization header for an access token cookie that is empty", async () => {
+    const fetch = capture();
+    for (const route of customer_routes) {
+      fetch.mockClear();
+      await create_api(cookies({ ...signed_in, at: "" })).FETCH_METHOD(route, { method: "PATCH" });
+      const headers = fetch.mock.calls[0]?.[1]?.headers ?? {};
+      expect(Object.keys(headers).map((name) => name.toLowerCase()), route).not.toContain("authorization");
+    }
+  });
+
   it("never lets a route's Authorization header carry the raw token, whatever else the route sets", async () => {
     const fetch = capture();
     for (const [route, policy] of Object.entries(API_ROUTES_POLICY) as [string, { default_headers?: unknown[] }][]) {
