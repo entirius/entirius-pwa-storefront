@@ -195,6 +195,11 @@ All notable changes to this project are documented here. The format follows
   cart that had just left the device back, and the next sign-in took the cart for the one already on the device and
   showed an empty cart. The browser alone keeps that id now. A sign-in that finds the saved cart's id on the device
   adds the saved lines the device lacks instead of leaving the cart empty.
+- Signing in joins the guest cart and the saved cart in one order: a cart update already on its way finishes first, and
+  none starts between asking for the saved cart and taking its lines over, so an update made from the cart as it was
+  before the sign-in can no longer replace the joined cart. Two quick quantity changes are sent one after the other,
+  each with the lines the cart has by then, instead of side by side. A sign-in whose saved cart cannot be fetched
+  leaves the guest cart, the saved cart and the lines on the device as they were.
 - The header no longer moves sideways between pages on a wide screen: a page that streams in is first no taller than
   the window, so the vertical scrollbar went away and came back on every navigation and the centred header and menu
   shifted by half its width (7.5 px at 2560 px). The scrollbar's room is now always kept (`scrollbar-gutter: stable`
