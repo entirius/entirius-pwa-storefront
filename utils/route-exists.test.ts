@@ -3,9 +3,12 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import channels from "@/_CONFIG/channels.config.json";
 import { clear_route_cache, is_app_route, localized_catalog_key, route_exists } from "./route-exists";
 
-const CTX = { channel: "default-europe", language: "en", currency: "eur", country: "default" };
+// A channel the shop is configured for: route_exists only asks the API about those.
+const [CHANNEL] = Object.keys(channels);
+const CTX = { channel: CHANNEL, language: "en", currency: "eur", country: "default" };
 
 const answer = (results: unknown[], status = 200) =>
   vi.fn<(url: string | URL) => Promise<Response>>(
@@ -21,7 +24,7 @@ describe("route_exists", () => {
     vi.stubGlobal("fetch", fetch);
     expect(await route_exists(["product", "rega%C5%82-1"], CTX)).toBe(true);
     const url = String(fetch.mock.calls[0][0]);
-    expect(url).toContain("/api/matrix/v2/default-europe/products/?");
+    expect(url).toContain(`/api/matrix/v2/${CHANNEL}/products/?`);
     expect(url).toContain("url_key=rega%C5%82-1");
     expect(url).toContain("language=en");
   });
@@ -40,7 +43,7 @@ describe("route_exists", () => {
     const url = new URL(String(fetch.mock.calls[0][0]));
     expect(url.pathname).toBe("/api/contentdb/v1/published/blog-post/");
     expect(url.searchParams.get("routes")).toBe("missing-post");
-    expect(url.searchParams.get("channel")).toBe("default-europe");
+    expect(url.searchParams.get("channel")).toBe(CHANNEL);
     expect(url.searchParams.has("language")).toBe(false);
   });
 
@@ -108,13 +111,13 @@ describe("route_exists", () => {
       "fetch",
       vi.fn(async (url: string | URL) => {
         const language = new URL(String(url)).searchParams.get("language");
-        const hit = language === "en" ? [{ url_key: "chairs", url_keys: { en: "chairs", pl: "krzesla" } }] : [];
+        const hit = language === "en" ? [{ url_key: "toys", url_keys: { en: "toys", pl: "zabawki" } }] : [];
         return Response.json({ results: hit });
       }),
     );
-    expect(await localized_catalog_key(["catalog", "chairs"], { ...CTX, language: "pl" })).toBe("krzesla");
-    expect(await localized_catalog_key(["catalog", "chairs"], { ...CTX, language: "en" })).toBeNull();
-    expect(await localized_catalog_key(["product", "chairs"], { ...CTX, language: "pl" })).toBeNull();
+    expect(await localized_catalog_key(["catalog", "toys"], { ...CTX, language: "pl" })).toBe("zabawki");
+    expect(await localized_catalog_key(["catalog", "toys"], { ...CTX, language: "en" })).toBeNull();
+    expect(await localized_catalog_key(["product", "toys"], { ...CTX, language: "pl" })).toBeNull();
   });
 });
 

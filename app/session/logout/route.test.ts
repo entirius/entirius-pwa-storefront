@@ -39,7 +39,7 @@ const blacklisted = (calls: Call[]) => calls.filter((c) => c.url.includes("/toke
 describe("POST /session/logout", () => {
   beforeEach(() => {
     jar.clear();
-    for (const [name, value] of [["ch", "default-europe"], ["at", "access"], ["rt", "refresh"], ["uid", "7"]]) {
+    for (const [name, value] of [["ch", "example-channel"], ["at", "access"], ["rt", "refresh"], ["uid", "7"]]) {
       jar.set(name, value);
     }
   });

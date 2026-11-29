@@ -37,16 +37,16 @@ const PRODUCT = {
 };
 
 const CATEGORY = {
-  name: "Office Chairs",
-  url_key: "office-chairs",
+  name: "Office Toys",
+  url_key: "office-toys",
   meta_title: "",
   meta_description: "",
   description: "<p>Office seating</p>",
-  image_url: "/media/category/chairs.jpg",
+  image_url: "/media/category/toys.jpg",
   og_image_url: null,
   noindex: true,
   nofollow: false,
-  breadcrumbs: [{ name: "Chairs", url_key: "chairs" }],
+  breadcrumbs: [{ name: "Toys", url_key: "toys" }],
 };
 
 const CTX = { country: "default" };
@@ -75,7 +75,7 @@ describe("catalog SEO", () => {
   it("metadata: description, absolute image, robots from noindex/nofollow", () => {
     const meta = build_catalog_metadata(CATEGORY, CTX);
     expect(meta.description).toBe("Office seating");
-    expect(meta.openGraph?.images).toEqual([resolve_media_url("/media/category/chairs.jpg")]);
+    expect(meta.openGraph?.images).toEqual([resolve_media_url("/media/category/toys.jpg")]);
     expect(meta.robots).toEqual({ index: false, follow: true });
   });
 
@@ -88,7 +88,7 @@ describe("catalog SEO", () => {
     expect(page).toMatchObject({
       "@type": "CollectionPage",
       description: "Office seating",
-      image: resolve_media_url("/media/category/chairs.jpg"),
+      image: resolve_media_url("/media/category/toys.jpg"),
     });
     expect(trail).toMatchObject({ "@type": "BreadcrumbList" });
   });

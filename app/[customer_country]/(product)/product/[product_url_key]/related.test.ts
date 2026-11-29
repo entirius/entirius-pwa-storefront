@@ -8,12 +8,12 @@ import { accept_candidates, rule_filter, type RawProduct } from "./related";
 const product: RawProduct = {
   sku: "A",
   categories: [
-    { name: "Chairs", url_key: "chairs", path: [{ name: "Chairs", url_key: "chairs" }] },
+    { name: "Toys", url_key: "toys", path: [{ name: "Toys", url_key: "toys" }] },
     {
       name: "Office",
       url_key: "office",
       path: [
-        { name: "Chairs", url_key: "chairs" },
+        { name: "Toys", url_key: "toys" },
         { name: "Office", url_key: "office" },
       ],
     },

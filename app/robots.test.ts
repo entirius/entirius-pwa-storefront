@@ -30,9 +30,9 @@ describe("robots disallow rules", () => {
     "/default/reset-password?key=abc",
     "/search?q=chair",
     `/${PROFILE}/search?q=chair&page=2`,
-    "/default/catalog/chairs?q_color=red",
-    "/default/catalog/chairs?page=2&s_price=asc",
-    "/default/catalog/chairs?r_price=10-20",
+    "/default/catalog/toys?q_color=red",
+    "/default/catalog/toys?page=2&s_price=asc",
+    "/default/catalog/toys?r_price=10-20",
   ])("closes %s", (url) => {
     expect(blocked(url)).toBe(true);
   });
@@ -46,8 +46,8 @@ describe("robots disallow rules", () => {
     "/default/search-tips",
     "/default/product/search-lamp",
     "/default/product/checkout-desk",
-    "/default/catalog/chairs?page=2",
-    "/default/catalog/chairs?items_per_row=4",
+    "/default/catalog/toys?page=2",
+    "/default/catalog/toys?items_per_row=4",
   ])("leaves %s open", (url) => {
     expect(blocked(url)).toBe(false);
   });

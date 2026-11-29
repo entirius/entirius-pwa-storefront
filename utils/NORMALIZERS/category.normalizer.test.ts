@@ -8,17 +8,17 @@ import { NORM_CATEGORIES_DATA, NORM_CATEGORY_BRANCH } from "./category.normalize
 const subtree = [
   {
     idx: "a",
-    url_key: "living-room-sofas",
-    name: "Living Room Sofas",
+    url_key: "board-games",
+    name: "Board Games",
     has_children: true,
-    children: [{ idx: "b", url_key: "corner-sofas", name: "Corner Sofas", has_children: false, children: [] }],
+    children: [{ idx: "b", url_key: "card-games", name: "Card Games", has_children: false, children: [] }],
   },
 ];
 
 describe("NORM_CATEGORIES_DATA", () => {
   it("drops the nested rows by default", () => {
     expect(NORM_CATEGORIES_DATA(subtree)).toEqual([
-      { id: "a", url_key: "living-room-sofas", name: "Living Room Sofas", has_children: true },
+      { id: "a", url_key: "board-games", name: "Board Games", has_children: true },
     ]);
   });
 
@@ -26,10 +26,10 @@ describe("NORM_CATEGORIES_DATA", () => {
     expect(NORM_CATEGORIES_DATA(subtree, true)).toEqual([
       {
         id: "a",
-        url_key: "living-room-sofas",
-        name: "Living Room Sofas",
+        url_key: "board-games",
+        name: "Board Games",
         has_children: true,
-        children: [{ id: "b", url_key: "corner-sofas", name: "Corner Sofas", has_children: false }],
+        children: [{ id: "b", url_key: "card-games", name: "Card Games", has_children: false }],
       },
     ]);
   });
@@ -40,11 +40,11 @@ describe("NORM_CATEGORIES_DATA", () => {
 });
 
 describe("NORM_CATEGORY_BRANCH", () => {
-  const parent = { url_key: "sofas", name: "Sofas", has_children: true };
-  const self = { url_key: "sofas", name: "Sofas", has_children: false, is_self: true };
+  const parent = { url_key: "games", name: "Games", has_children: true };
+  const self = { url_key: "games", name: "Games", has_children: false, is_self: true };
 
   it("puts the parent first, as a leaf", () => {
-    const child = { url_key: "sofa-beds", name: "Sofa Beds", has_children: false };
+    const child = { url_key: "puzzles", name: "Puzzles", has_children: false };
     expect(NORM_CATEGORY_BRANCH(parent, [child])).toEqual([self, child]);
   });
 

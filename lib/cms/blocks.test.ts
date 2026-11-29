@@ -35,8 +35,8 @@ describe("CMS block values", () => {
   });
 
   it("reads both versions of a picture, its alt text or else its file name", () => {
-    expect(cms_pictures({ desktop: upload("/media/cms/wide.jpg", "A sofa"), mobile: upload("/media/cms/tall.jpg") })).toEqual({
-      desktop: { src: "/media/cms/wide.jpg", width: 1200, height: 800, alt: "A sofa" },
+    expect(cms_pictures({ desktop: upload("/media/cms/wide.jpg", "A toy"), mobile: upload("/media/cms/tall.jpg") })).toEqual({
+      desktop: { src: "/media/cms/wide.jpg", width: 1200, height: 800, alt: "A toy" },
       mobile: { src: "/media/cms/tall.jpg", width: 1200, height: 800, alt: "tall.jpg" },
     });
     expect(cms_pictures({ desktop: { image: "" } })).toBeNull();

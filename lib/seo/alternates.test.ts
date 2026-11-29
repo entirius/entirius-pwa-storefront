@@ -20,10 +20,10 @@ describe("language_alternates", () => {
   it("lists the profiles that have the page, x-default the default profile's", () => {
     expect(
       language_alternates([
-        [EN, "/catalog/chairs"],
-        [PL, "/pl/catalog/krzesla"],
+        [EN, "/catalog/toys"],
+        [PL, "/pl/catalog/zabawki"],
       ]),
-    ).toEqual({ en: "/catalog/chairs", "pl-PL": "/pl/catalog/krzesla", "x-default": "/catalog/chairs" });
+    ).toEqual({ en: "/catalog/toys", "pl-PL": "/pl/catalog/zabawki", "x-default": "/catalog/toys" });
   });
 
   it("is nothing when only one profile has the page", () => {
@@ -53,15 +53,15 @@ describe("catalog_alternates", () => {
       "fetch",
       vi.fn(async () =>
         // only the first profile's language has a key
-        Response.json({ results: [{ url_key: "x", url_keys: { [first.language]: "chairs" } }] }),
+        Response.json({ results: [{ url_key: "x", url_keys: { [first.language]: "toys" } }] }),
       ),
     );
     // The profiles that share that language have the page; the others are left out. One profile alone: nothing.
     const sharing = PROFILE_VIEWS.filter((view) => view.language === first.language);
-    const found_one = await catalog_alternates("catalog", "chairs", first.language);
+    const found_one = await catalog_alternates("catalog", "toys", first.language);
     if (sharing.length < 2) expect(found_one).toBeUndefined();
     else {
-      for (const view of sharing) expect(found_one?.[hreflang(view)]).toBe(profile_path(view.profile, "/catalog/chairs"));
+      for (const view of sharing) expect(found_one?.[hreflang(view)]).toBe(profile_path(view.profile, "/catalog/toys"));
       for (const view of PROFILE_VIEWS.filter((v) => v.language !== first.language)) {
         expect(found_one?.[hreflang(view)]).toBeUndefined();
       }

@@ -7,8 +7,8 @@ import { make_static_access } from "@/API/access/api.static-access";
 import { create_api } from "@/API/api.context";
 import { localize_category_keys } from "./category-keys";
 
-const CHAIRS = { en: "chairs", pl: "krzesla" };
-const SOFAS = { en: "sofas", pl: "sofy" };
+const CHAIRS = { en: "toys", pl: "zabawki" };
+const SOFAS = { en: "games", pl: "gry" };
 
 // A categories endpoint that, like the real one, finds a key only in the language asked for.
 function stub_api() {
@@ -26,21 +26,21 @@ function stub_api() {
 
 describe("localize_category_keys", () => {
   afterEach(() => vi.unstubAllGlobals());
-  const api = (language: string) => create_api(make_static_access({ channel: "default-europe", language }));
+  const api = (language: string) => create_api(make_static_access({ channel: "example-channel", language }));
 
   it("turns another language's keys into the active one's, in the given order", async () => {
     stub_api();
-    expect(await localize_category_keys(api("pl"), ["sofas", "chairs"])).toEqual(["sofy", "krzesla"]);
+    expect(await localize_category_keys(api("pl"), ["games", "toys"])).toEqual(["gry", "zabawki"]);
   });
 
   it("asks once when the keys already are the active language's", async () => {
     const fetch = stub_api();
-    expect(await localize_category_keys(api("en"), ["chairs", "sofas"])).toEqual(["chairs", "sofas"]);
+    expect(await localize_category_keys(api("en"), ["toys", "games"])).toEqual(["toys", "games"]);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a key no language knows", async () => {
     stub_api();
-    expect(await localize_category_keys(api("pl"), ["chairs", "nowhere"])).toEqual(["krzesla", "nowhere"]);
+    expect(await localize_category_keys(api("pl"), ["toys", "nowhere"])).toEqual(["zabawki", "nowhere"]);
   });
 });

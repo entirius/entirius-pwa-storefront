@@ -12,7 +12,7 @@ const PL: ProfileView = { profile: "pl", language: "pl", currency: "pln", channe
 describe("sitemap_path", () => {
   it("uses the canonical form, `default` without a prefix", () => {
     expect(sitemap_path("default", "product", "a-b")).toBe("/product/a-b");
-    expect(sitemap_path("pl", "catalog", "krzesla")).toBe("/pl/catalog/krzesla");
+    expect(sitemap_path("pl", "catalog", "zabawki")).toBe("/pl/catalog/zabawki");
   });
 
   it("keeps CMS pages by route, home as the profile's root", () => {
@@ -26,8 +26,8 @@ describe("sitemap_entries", () => {
   it("lists every address once, each with the page's addresses in the other profiles", () => {
     const entries = sitemap_entries("https://shop.test", [
       [
-        [EN, "/catalog/chairs"],
-        [PL, "/pl/catalog/krzesla"],
+        [EN, "/catalog/toys"],
+        [PL, "/pl/catalog/zabawki"],
       ],
       [
         [EN, "/about"],
@@ -39,13 +39,13 @@ describe("sitemap_entries", () => {
       ],
     ]);
     const languages = {
-      en: "https://shop.test/catalog/chairs",
-      "pl-PL": "https://shop.test/pl/catalog/krzesla",
-      "x-default": "https://shop.test/catalog/chairs",
+      en: "https://shop.test/catalog/toys",
+      "pl-PL": "https://shop.test/pl/catalog/zabawki",
+      "x-default": "https://shop.test/catalog/toys",
     };
     expect(entries).toEqual([
-      { url: "https://shop.test/catalog/chairs", alternates: { languages } },
-      { url: "https://shop.test/pl/catalog/krzesla", alternates: { languages } },
+      { url: "https://shop.test/catalog/toys", alternates: { languages } },
+      { url: "https://shop.test/pl/catalog/zabawki", alternates: { languages } },
       { url: "https://shop.test/about" },
     ]);
   });

@@ -105,8 +105,8 @@ describe("FETCH_METHOD suffix", () => {
 
   it("joins several segments and keeps the route's default query", async () => {
     const fetch = capture();
-    await api().FETCH_METHOD(API_PRODUCTS_ROUTE, { suffix: ["sofa", "variants"] });
-    expect(String(fetch.mock.calls[0][0])).toMatch(/\/matrix\/v2\/a\/products\/sofa\/variants\/\?.*language=pl/);
+    await api().FETCH_METHOD(API_PRODUCTS_ROUTE, { suffix: ["item", "variants"] });
+    expect(String(fetch.mock.calls[0][0])).toMatch(/\/matrix\/v2\/a\/products\/item\/variants\/\?.*language=pl/);
   });
 
   it("caches a shared route per segment", async () => {
