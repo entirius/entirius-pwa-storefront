@@ -6,9 +6,13 @@ type TOKENS = { access_token: string; refresh_token: string };
 
 // register routes to catch refresh_on
 type ROUTE_POLICY = {
-  refresh_on?: number[]; // statuses that should trigger refresh+retry
-  optional_refresh?: boolean;
+  // Statuses that trigger a refresh and a retry. A route with it also sends the customer's token as
+  // `Authorization: Bearer <token>` (over any `Authorization` of `default_headers`) whenever there is one.
+  refresh_on?: number[];
+  optional_refresh?: boolean; // a guest without a token goes on without it instead of failing `no-access-token`
   default_querys?: string[];
+  // `[header, access_key]` sends the value of `get_<access_key>()` as it is (none when it is null or empty);
+  // an object is a header map sent as it is.
   default_headers?: ([string, string] | Record<string, string | null>)[];
   shared_cache?: boolean; // public GET, the same answer for every visitor: cached across requests (SHARED_CACHE_SECONDS)
 };

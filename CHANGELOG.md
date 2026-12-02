@@ -12,6 +12,13 @@ All notable changes to this project are documented here. The format follows
   `go()` pushes the same address, so a click to page 1 no longer leaves `?page=1` behind. A theme that ejected
   `catalog/pagination` keeps its `href="#"` links until it uses `href`.
 
+### Changed
+
+- A route policy's `[header, access_key]` pair sends its value as it is again, for any header: 0.1.0 turned every
+  `Authorization` pair into `Bearer <value>`, so no route could send another kind of `Authorization`. The customer's
+  `Bearer <token>` comes from the route's `refresh_on`, which every route asking for the token has (a unit test keeps
+  it so). A pair whose value is empty sends no header, whatever the header.
+
 ### Fixed
 
 - Category pages 2+ name themselves in canonical and `og:url` (`?page=N`); hreflang only on page 1, as on the blog.
