@@ -38,5 +38,6 @@ describe("page_param", () => {
     expect(page_param(undefined)).toBe(1);
     expect(page_param(["3", "4"])).toBe(3);
     expect([page_param("0"), page_param("-1"), page_param("2.5"), page_param("abc")]).toEqual([0, 0, 0, 0]);
+    expect(page_param("999999999999999999999")).toBe(0);
   });
 });

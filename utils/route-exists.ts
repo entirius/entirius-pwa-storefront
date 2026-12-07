@@ -13,8 +13,11 @@ import {
   API_CMS_STATIC_PAGE_ROUTE,
   API_PRODUCTS_ROUTE,
 } from "@/API/api.routes";
+import { CATALOG_PAGE_SIZE, listing_filters, stable_key } from "@/app/[customer_country]/(catalog)/catalog/[catalog_url_key]/api.query";
 import { LAYOUT_ROUTE_PREFIX } from "@/app/_components/layout-slots/api.query";
+import { page_param } from "@/lib/blog-paths";
 import { LANGUAGES } from "@/lib/languages";
+import { with_stock_first } from "@/lib/stock-sort";
 
 // Existence check behind real 404 status codes. The page itself cannot answer 404: the response is
 // streamed (200) before the page runs, so notFound() only swaps the body. proxy.ts asks here before
@@ -26,6 +29,8 @@ import { LANGUAGES } from "@/lib/languages";
 const TTL_MS = 60_000;
 const TIMEOUT_MS = 2_000;
 const MAX_ENTRIES = 1_000;
+// The API's largest page_size (products/ schema): a larger `limit` gets pages of this size.
+const MAX_PAGE_SIZE = 100;
 // `keys`: a category's url key per language ({en: "chairs", pl: "krzesla"}), for the redirect to the active one.
 type Answer = { exists: boolean; keys?: Record<string, string> };
 const cache = new Map<string, Answer & { until: number }>();
@@ -123,6 +128,25 @@ function remember(cache_key: string, answer: Answer) {
   }
 }
 
+// The cached answer for cache_key, or else run's (concurrent asks share one run).
+async function remembered(cache_key: string, run: () => Promise<Answer>): Promise<Answer> {
+  const hit = cache.get(cache_key);
+  if (hit && hit.until > Date.now()) return hit;
+  if (hit) cache.delete(cache_key);
+
+  let running = pending.get(cache_key);
+  if (!running) {
+    running = run()
+      .then((found) => {
+        remember(cache_key, found);
+        return found;
+      })
+      .finally(() => pending.delete(cache_key));
+    pending.set(cache_key, running);
+  }
+  return running;
+}
+
 // Path segments arrive percent-encoded (`regal%C5%82`); the API engine encodes the key itself.
 function decode(segment: string | undefined): string | undefined | null {
   if (segment === undefined) return undefined;
@@ -152,21 +176,7 @@ async function answer(segments: string[], ctx: RouteContext): Promise<Answer & {
   if (!CHANNELS.has(ctx.channel)) return { exists: true }; // a channel this shop does not serve: the page decides
 
   const cache_key = `${ctx.channel}|${kind}|${key}`;
-  const hit = cache.get(cache_key);
-  if (hit && hit.until > Date.now()) return { ...hit, kind, key };
-  if (hit) cache.delete(cache_key);
-
-  let running = pending.get(cache_key);
-  if (!running) {
-    running = lookup(kind, key, ctx)
-      .then((found) => {
-        remember(cache_key, found);
-        return found;
-      })
-      .finally(() => pending.delete(cache_key));
-    pending.set(cache_key, running);
-  }
-  return { ...(await running), kind, key };
+  return { ...(await remembered(cache_key, () => lookup(kind, key, ctx))), kind, key };
 }
 
 // `segments`: the path without the country segment, as in the URL. Returns false only for a known-missing
@@ -182,6 +192,54 @@ export async function localized_catalog_key(segments: string[], ctx: RouteContex
   if (found.kind !== "catalog" || !found.exists || !ctx.language) return null;
   const target = found.keys?.[ctx.language];
   return target && target !== found.key ? target : null;
+}
+
+// Whether a products/ page has an item. Only an empty list answers false: an error, a timeout or an unexpected
+// answer leaves the page to decide.
+async function has_product(api: Api, querys: Record<string, unknown>): Promise<boolean> {
+  try {
+    const [error, body] = await api.FETCH_METHOD<{ results?: unknown }>(API_PRODUCTS_ROUTE, {
+      querys,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return Boolean(error) || !Array.isArray(body?.results) || body.results.length > 0;
+  } catch {
+    return true;
+  }
+}
+
+// For a category address with `?page=` 2 or more: whether that page of the listing, with the request's filters, has
+// any product. The page's own products query (catalog api.query.ts), asked for the page's first item alone
+// (`page_size=1`, its position as the page number): the API answers a page past the last one with an empty list.
+// `search`: the request's query string.
+export async function catalog_page_exists(
+  segments: string[],
+  search: URLSearchParams,
+  ctx: RouteContext,
+): Promise<boolean> {
+  const page = page_param(search.get("page") ?? undefined);
+  const size = page_param(search.get("limit") ?? CATALOG_PAGE_SIZE);
+  if (page < 2 || size < 1 || size > MAX_PAGE_SIZE) return true;
+  const found = await answer(segments, ctx);
+  if (found.kind !== "catalog" || !found.exists || !found.key) return true;
+
+  // As the page reads its searchParams: a repeated param is a list.
+  const params = Object.fromEntries(
+    [...new Set(search.keys())].map((name) => {
+      const values = search.getAll(name);
+      return [name, values.length > 1 ? values : values[0]];
+    }),
+  );
+  const options = {
+    category: found.key,
+    page: String((page - 1) * size + 1),
+    page_size: "1",
+    ...listing_filters(params),
+  };
+  const cache_key = `${ctx.channel}|catalog-page|${ctx.language}|${ctx.currency}|${ctx.country}|${stable_key(options)}`;
+  const api = create_api(make_static_access(ctx));
+  const run = async () => ({ exists: await has_product(api, with_stock_first(options)) });
+  return (await remembered(cache_key, run)).exists;
 }
 
 // Test hook: the cache is module state.

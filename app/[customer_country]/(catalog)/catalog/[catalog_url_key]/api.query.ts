@@ -22,6 +22,9 @@ type Api = ReturnType<typeof create_api>;
 // The listing's filter, sort and range params as the query string carries them: q_<idx>, s_<idx>, r_<idx>.
 export type ListingFilters = Record<`${"q" | "s" | "r"}_${string}`, string | string[]>;
 
+// A category page's products per page when the address carries no `limit`.
+export const CATALOG_PAGE_SIZE = "16";
+
 // One page of a listing: a category's or a search phrase's.
 export type ListingOptions = ListingFilters & {
   category?: string;
@@ -201,7 +204,7 @@ export const listing_filters = (
 // fresh reference at every call site and never hits. Serializing it with sorted
 // keys turns the cache key into a primitive, which makes the dedup hold no
 // matter how many places ask for the same page of the same catalog.
-const stable_key = (options: Record<string, unknown>) =>
+export const stable_key = (options: Record<string, unknown>) =>
   JSON.stringify(Object.keys(options).sort().map((k) => [k, options[k]]));
 
 const _load_catalog = cache(async (api: Api, options_key: string) => {

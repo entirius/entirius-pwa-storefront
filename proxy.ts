@@ -12,7 +12,7 @@ import app_config from "@/_CONFIG/app.config.json";
 import { build_csp, make_nonce, merge_sources, type CspSources } from "@/lib/csp";
 import { GOOGLE_MAPS, GOOGLE_MAPS_CSP } from "@/lib/delivery-points/config";
 import { DEFAULT_PROFILE } from "@/lib/profile-path";
-import { localized_catalog_key, route_exists } from "@/utils/route-exists";
+import { catalog_page_exists, localized_catalog_key, route_exists } from "@/utils/route-exists";
 
 
 // The attributes of the browser's own cookie writes (API/access/api.client-access.ts).
@@ -103,12 +103,13 @@ export default async function proxy(request: NextRequest) {
   if (is_document && ch) {
     const rest = pathname.split("/").filter(Boolean).slice(country_from_path ? 1 : 0);
     const ctx = { channel: ch, language: lg, currency: cr, country: ct };
-    if (!(await route_exists(rest, ctx))) {
+    const not_found = () => {
       const url = request.nextUrl.clone();
       const profile = country_from_path ?? DEFAULT_PROFILE;
       url.pathname = `/${profile}/not-found-route`;
       return finish(NextResponse.rewrite(url, { status: 404, request: { headers: request_headers } }));
-    }
+    };
+    if (!(await route_exists(rest, ctx))) return not_found();
 
     // A category written with another language's key (`/pl/catalog/chairs`): to the active language's key.
     // Always 302: the target depends on the visitor's language cookie, and a cached 301 (kurtki -> jackets)
@@ -121,6 +122,9 @@ export default async function proxy(request: NextRequest) {
       url.pathname = parts.join("/");
       return finish(NextResponse.redirect(url, 302));
     }
+
+    // A category page past the last one (`?page=` beyond its products, with its filters): the same 404.
+    if (!(await catalog_page_exists(rest, request.nextUrl.searchParams, ctx))) return not_found();
   }
 
   // A country in the path: its own pages. No country: the `default` profile, whose addresses carry no prefix
