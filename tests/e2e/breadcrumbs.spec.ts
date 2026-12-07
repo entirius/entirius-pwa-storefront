@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIES, PRODUCTS, catalog_path, product_path } from "./support/dataset";
 
 // Category and product pages carry an H1 and a breadcrumb trail built from the
-// API (`breadcrumbs` on the category, `categories[0].path` on the product), plus
+// API (`breadcrumbs` on the category, the deepest category's `path` on the product), plus
 // a matching BreadcrumbList in JSON-LD.
 
 const LISTING = CATEGORIES.listing;
