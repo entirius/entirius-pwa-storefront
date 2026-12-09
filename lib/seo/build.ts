@@ -241,7 +241,7 @@ export function build_catalog_jsonld(
 
 // ------------------------------------------------------------
 // BreadcrumbList from an API category trail ({ name, url_key }[]): category
-// `breadcrumbs`, or a product's `categories[0].path`. `current` appends the
+// `breadcrumbs`, or the path of a product's deepest category. `current` appends the
 // page itself (a product) as the last item.
 // ------------------------------------------------------------
 type TrailNode = { name?: string; url_key?: string };
