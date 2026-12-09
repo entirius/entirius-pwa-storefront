@@ -273,15 +273,10 @@ export function create_fetch_engine(access: API_ACCESS) {
           }
 
           const value = await getter();
-          // if value is null/undefined, skip this header
-          if (value == null) continue;
-
-          // The accounts and checkout services take a customer's token as `Bearer <token>`, never raw; an empty
-          // cookie is no token (a bare `Bearer ` would cost a 401 before the refresh).
-          if (header_key.toLowerCase() === "authorization") {
-            if (value !== "") headers[header_key] = `Bearer ${value}`;
-            continue;
-          }
+          // No value (null, undefined or an empty cookie): no header. Otherwise the value goes out as it is, whatever
+          // the header; the customer's `Bearer <token>` comes from `refresh_on` (step 3). Keep this generic: no rule
+          // for one header here (a route that sent the token raw lacked `refresh_on`; see `API_ROUTES_POLICY`).
+          if (value == null || value === "") continue;
           headers[header_key] = String(value);
           continue;
         }

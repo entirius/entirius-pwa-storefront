@@ -33,12 +33,16 @@ export const cart_query = (
   access: COOKIE_ACCESS,
   items: Record<string, CartItem>,
   currency: string,
+  // The page's language. Only in the key, like `authId`: a new language starts a sync, which sends the `lg` cookie
+  // as it is when its turn comes. Without it the cart followed a language switch only because the switch drops
+  // every cached query.
+  language: string,
   // Auth identity (uid, or null when guest). Included in the key so a login /
   // logout re-syncs the cart with the bearer token. Only a cart created (POST)
   // with the token belongs to the customer; a PATCH does not bind a guest cart.
   authId: string | null,
 ) => ({
-  queryKey: ["cart", to_items(items), currency, authId] as const,
+  queryKey: ["cart", to_items(items), currency, language, authId] as const,
   staleTime: 0,
   queryFn: () => in_cart_write_order(() => sync_cart(api, access, currency)),
 });
