@@ -37,7 +37,7 @@ const make_access = (cid: string | undefined, others: Record<string, string> = {
 // The sync sends the local cart as it is when its turn comes, so the lines go into the store.
 const run = (access: COOKIE_ACCESS) => {
   useCartStore.setState({ items });
-  const query = cart_query(api, access, items, "EUR", null);
+  const query = cart_query(api, access, items, "EUR", "en", null);
   return query.queryFn();
 };
 
@@ -45,6 +45,13 @@ describe("cart_query", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
     fetch_method.mockReset();
+  });
+
+  it("keys the cart on the page's language, so a new language starts a sync of its own", () => {
+    const { access } = make_access("c1");
+    const key = (language: string) => cart_query(api, access, items, "EUR", language, null).queryKey;
+    expect(key("pl")).not.toEqual(key("en"));
+    expect(key("en")).toEqual(key("en"));
   });
 
   it("drops a stale cid on a 404 and creates a new cart", async () => {
@@ -168,7 +175,7 @@ describe("cart_query", () => {
       fetch_method.mockResolvedValue([null, { cart_id: "c1" }]);
       const { access } = make_access("c1");
       useCartStore.setState({ items });
-      const asked_for_old_lines = cart_query(api, access, items, "EUR", null);
+      const asked_for_old_lines = cart_query(api, access, items, "EUR", "en", null);
 
       useCartStore.setState({ items: { A: { ...items.A, quantity: 5 } } });
       await asked_for_old_lines.queryFn();
@@ -184,8 +191,8 @@ describe("cart_query", () => {
       const { access } = make_access("c1");
       useCartStore.setState({ items });
 
-      const first = cart_query(api, access, items, "EUR", null).queryFn();
-      const second = cart_query(api, access, items, "EUR", "u1").queryFn();
+      const first = cart_query(api, access, items, "EUR", "en", null).queryFn();
+      const second = cart_query(api, access, items, "EUR", "en", "u1").queryFn();
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(fetch_method).toHaveBeenCalledTimes(1);
 
@@ -234,7 +241,7 @@ describe("cart_query", () => {
       const { access, cookies } = make_access("c1");
       useCartStore.setState({ items: {} });
 
-      await expect(cart_query(api, access, {}, "EUR", null).queryFn()).rejects.toThrow("timeout");
+      await expect(cart_query(api, access, {}, "EUR", "en", null).queryFn()).rejects.toThrow("timeout");
 
       expect(cookies.get("cid")).toBe("c1");
     });

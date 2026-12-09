@@ -98,7 +98,7 @@ describe("the cart at login", () => {
   });
   const label = (route: string) => (route === API_CART_ITEMS_ROUTE ? "items" : "cart");
   const writes = () => calls.filter((c) => c.method !== "GET").map((c) => `${c.method} ${label(c.route)} ${c.cid}`);
-  const sync = () => cart_query(api, access, useCartStore.getState().items, "PLN", "u1").queryFn();
+  const sync = () => cart_query(api, access, useCartStore.getState().items, "PLN", "en", "u1").queryFn();
   const access = { get: (k: string) => fake.cookies.get(k) ?? null, set: (k: string, v: string) => void fake.cookies.set(k, v), delete: (k: string) => void fake.cookies.delete(k) };
   const api = { FETCH_METHOD: (...args: unknown[]) => fake.fetch_method(...args) } as never;
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
