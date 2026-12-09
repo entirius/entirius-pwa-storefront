@@ -5,7 +5,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, useTransition } from "react";
-import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { make_client_access } from "@/API/access/api.client-access";
 import { create_api } from "@/API/api.context";
 import { API_CART_DISCOUNTS_ROUTE, API_PRODUCTS_ROUTE } from "@/API/api.routes";
@@ -13,6 +13,7 @@ import { NORM_CART, type Cart, type GratisRule } from "@/utils/NORMALIZERS/cart.
 import { NORM_PRODUCTS_DATA, type RawProduct } from "@/utils/NORMALIZERS/product.normalizer";
 import { discounts_body, kept_discounts, with_gift, type DiscountInput } from "@/utils/cart-discounts";
 import type { CartItem } from "@/stores/cart.store";
+import { cart_write_signal, in_cart_write_order } from "@/stores/cart-write-queue";
 
 type Api = ReturnType<typeof create_api>;
 
@@ -63,24 +64,21 @@ export function useCartGifts(backend: Cart | null | undefined) {
 
 // PATCH discounts/ with the full set of manual codes; every cart query (cart page, checkout) gets the answer.
 // Resolves to the error text, or to the new cart.
-// The cart sync may still be writing the lines (the backend has no row lock: the later of two writes to one cart
-// wins, and a gift checked against the lines of the earlier one is refused), so a code waits for it to settle.
-async function cart_sync_settled(query_client: QueryClient) {
-  for (let i = 0; i < 100 && query_client.isFetching({ queryKey: ["cart"] }) > 0; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-}
-
+// A cart write (stores/cart-write-queue.ts): it runs after the sync that may still be writing the lines (the backend
+// has no row lock: the later of two writes to one cart wins, and a gift checked against the lines of the earlier one
+// is refused).
 export function useDiscountsPatch() {
   const api = useApi();
   const query_client = useQueryClient();
   return useCallback(
     async (codes: DiscountInput[]): Promise<{ error: string | null; cart: Cart | null }> => {
-      await cart_sync_settled(query_client);
-      const [error, response] = await api.FETCH_METHOD(API_CART_DISCOUNTS_ROUTE, {
-        method: "PATCH",
-        body: JSON.stringify(discounts_body(codes)),
-      });
+      const [error, response] = await in_cart_write_order(() =>
+        api.FETCH_METHOD(API_CART_DISCOUNTS_ROUTE, {
+          method: "PATCH",
+          body: JSON.stringify(discounts_body(codes)),
+          signal: cart_write_signal(),
+        }),
+      );
       if (error) return { error: error.message || "", cart: null };
       const cart = NORM_CART(response);
       query_client.setQueriesData({ queryKey: ["cart"] }, cart);

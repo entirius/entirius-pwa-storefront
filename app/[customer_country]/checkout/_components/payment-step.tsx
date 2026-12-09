@@ -8,6 +8,7 @@ import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { make_client_access } from "@/API/access/api.client-access";
+import { cart_write_signal, in_cart_write_order } from "@/stores/cart-write-queue";
 import { create_api } from "@/API/api.context";
 import {
   API_CART_PAYMENT_ROUTE,
@@ -76,9 +77,12 @@ export function PaymentStep({
     if (!selected) return;
     setSaveError(null);
     startTransition(async () => {
-      const [error, response] = await api.FETCH_METHOD(
-        API_CART_PAYMENT_SELECT_ROUTE,
-        { method: "PATCH", body: JSON.stringify(payment_patch_body(selected, country)) },
+      const [error, response] = await in_cart_write_order(() =>
+        api.FETCH_METHOD(API_CART_PAYMENT_SELECT_ROUTE, {
+          method: "PATCH",
+          body: JSON.stringify(payment_patch_body(selected, country)),
+          signal: cart_write_signal(),
+        }),
       );
       if (error) {
         setSaveError(t("checkout.payment_failed"));

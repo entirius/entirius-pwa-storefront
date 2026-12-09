@@ -10,6 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 
 import { make_client_access } from "@/API/access/api.client-access";
+import { cart_write_signal, in_cart_write_order } from "@/stores/cart-write-queue";
 import { create_api } from "@/API/api.context";
 import { API_CART_ADDRESS_ROUTE } from "@/API/api.routes";
 import { DEBUG_MODE } from "@/_CONFIG/app.config.json";
@@ -112,10 +113,13 @@ export function AddressStep({
 
   const submit = form.handleSubmit((values) => {
     startTransition(async () => {
-      const [error, response] = await api.FETCH_METHOD(API_CART_ADDRESS_ROUTE, {
-        method: "PATCH",
-        body: JSON.stringify(to_addresses_body(values)),
-      });
+      const [error, response] = await in_cart_write_order(() =>
+        api.FETCH_METHOD(API_CART_ADDRESS_ROUTE, {
+          method: "PATCH",
+          body: JSON.stringify(to_addresses_body(values)),
+          signal: cart_write_signal(),
+        }),
+      );
       if (error) {
         const details = (error as { body?: { details?: unknown } })?.body?.details;
         if (Array.isArray(details) && details.length) {
