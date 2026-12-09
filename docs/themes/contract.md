@@ -22,7 +22,7 @@ import the SDK, other theme files (`@theme/...`), React, Next, and the default t
 | `/storefront` | `Storefront` hooks the core lends every page: `useWishlist`, `useProductCard`, `useQuickAdd`, `useOmnibus` (the lowest 30-day price), `useMenuBranch`, `useHeaderSearch`, `useAccount`, `useCartCount`, `useWishlistSheet`, `useMoveToCart`, `useNotices`, `useLocaleSwitch`. |
 | `/components/*` | `Media` (a backend picture through `next/image`, a placeholder when it fails), `RichText` (sanitized HTML from the backend), `Link` (a shop path with the country's prefix), `TokenLinks` (a sentence with `{privacy}`-style links). |
 | `/layout`, `/layout/context` | The layout's data (`useLayout()`): the shop's name and logo, menu types, languages and currencies, the footer's columns, the published legal pages (`legal`). |
-| `/product`, `/product/card` | Product shapes (`Price`, `ProductMedia`, `ProductCardData`...) and the props of the similar products. |
+| `/product`, `/product/card` | Product shapes (`Price`, `ProductMedia`, `ProductCardData`...) and the props of the similar products. `StoredProduct`: the one shape of a cart line and a wishlist entry (a variant with its `parent`); link it with the card's or the line's `href`, never build `/product/<url_key>`, which a variant does not open. |
 | `/product/page` | The product page's model, `useProductPage()`. |
 | `/catalog/listing` | The listing's model (a category or search), `useListingPage()`, and the filter panel's hooks. |
 | `/cart`, `/cart/page` | The order parts' shapes (steps, unit price, totals, gifts, the cart's problems) and the cart page's model, `useCartPage()`. |

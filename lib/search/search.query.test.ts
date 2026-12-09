@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { describe, expect, it } from "vitest";
-import { NORM_SEARCH_DATA, product_href } from "./search.query";
+import { NORM_SEARCH_DATA } from "./search.query";
 
 const media = (...widths: number[]) => ({
   position: 0,
@@ -61,12 +61,3 @@ describe("NORM_SEARCH_DATA", () => {
   });
 });
 
-describe("product_href", () => {
-  it("links a product to its page", () => {
-    expect(product_href({ sku: "S", url_key: "chair" })).toBe("/product/chair");
-  });
-
-  it("links a variant to its parent with the variant chosen", () => {
-    expect(product_href({ sku: "S 1", url_key: null as unknown as string, parent_url_key: "set" })).toBe("/product/set?variant=S%201");
-  });
-});

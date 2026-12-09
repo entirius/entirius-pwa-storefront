@@ -91,6 +91,16 @@ export const PRODUCTS = {
   bundle: product("SC-ZES-004", "new-job-pack", "pakiet-na-nowa-prace", "New job pack"),
 };
 
+// A variant listed as its own tile in the listing category (matrix lists a configurable's variants as SIMPLE rows with
+// `parent_sku` / `parent_url_key`); it has a page of its own too, but links open its parent with it chosen.
+export const VARIANT = {
+  sku: "SC-DOM-002-K-BUR",
+  name: "Sunday morning – Pocket, amber",
+  url_key: "sunday-morning-kieszonkowa-bursztyn",
+  parent: { sku: "SC-DOM-002", url_key: "sunday-morning", name: "Sunday morning" },
+};
+export const variant_path = (v: typeof VARIANT) => `/product/${v.parent.url_key}?variant=${v.sku}`;
+
 // Checkout of the channel, by the names the storefront shows on a page of each language (`name_t9n` of
 // fixtures/demo/base/50-checkout.nk.yaml). Shipping: courier 14.99, locker 9.99, pick-up at the shop free; payment:
 // transfer or cash. METHODS is the set of LANGUAGE, the one the specs read.

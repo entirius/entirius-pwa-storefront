@@ -7,7 +7,7 @@
 import type { ProductCardData, ProductCardState } from "@entirius/storefront-sdk/product/card";
 import type { MediaSource } from "@entirius/storefront-sdk/product";
 import { image_placeholder } from "@/utils/NORMALIZERS/media.normalizer";
-import { product_href } from "@/lib/search/search.query";
+import { product_href, stored_product } from "@/lib/stored-product";
 import { buy_block } from "@/lib/buy-rules";
 import { useSinglePiece } from "@/app/[customer_country]/(catalog)/catalog/[catalog_url_key]/_components/use-single-piece";
 
@@ -26,23 +26,15 @@ export function useProductCard(product: ProductCardData, compact: boolean): Prod
     !compact &&
     buy_block(product.product_type, { quantity: sold_out ? 0 : undefined, price: product.price }) === null;
 
+  // The cart and the wishlist keep the same shape (StoredProduct), with the picture the card shows.
+  const stored = { ...stored_product(product), media: [picture] };
+
   return {
     sold_out,
     image: picture[0].uri,
     href: product_href(product),
     single_piece,
-    quick_add:
-      can_quick_add && product.price
-        ? { sku: product.sku, name: product.name, url_key: product.url_key, price: product.price, media: [picture] }
-        : null,
-    wishlist_item: {
-      sku: product.sku,
-      name: product.name,
-      url_key: product.url_key,
-      price: product.price,
-      product_type: product.product_type,
-      description: product.description ?? "",
-      media: [picture],
-    },
+    quick_add: can_quick_add && stored.price ? { ...stored, price: stored.price } : null,
+    wishlist_item: stored,
   };
 }
