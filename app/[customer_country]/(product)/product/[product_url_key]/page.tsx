@@ -22,6 +22,7 @@ import { ProductPageRuntime } from "./_components/product-page.client";
 import { RelatedSection } from "./related-products";
 import { PageBreadcrumbs } from "@theme/components/page-breadcrumbs";
 import { category_trail } from "@/lib/breadcrumbs";
+import { primary_category } from "@/lib/categories";
 
 interface Props {
   params: Promise<{ customer_country: string; product_url_key: string }>;
@@ -57,8 +58,8 @@ export default async function ProductRoute({ params }: Props) {
   const [, response] = await load_product(api, { product_url_key });
   const raw = response?.results?.[0];
   const ctx = { country: customer_country, url_key: product_url_key };
-  // A product can sit in several categories; the trail follows the first one.
-  const category_path = raw?.categories?.[0]?.path;
+  // A product can sit in several categories; the trail follows the deepest one.
+  const category_path = primary_category(raw?.categories)?.path;
   const product_ld = raw ? build_product_jsonld(raw, ctx) : null;
   const crumbs_ld = raw
     ? build_breadcrumbs_jsonld(category_path, ctx, {
