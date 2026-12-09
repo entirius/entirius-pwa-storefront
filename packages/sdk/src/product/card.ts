@@ -10,6 +10,8 @@ export type ProductCardData = {
   sku: string;
   name: string;
   url_key: string;
+  // A variant in a list has no `url_key` of its own: it opens this product with the variant chosen.
+  parent_url_key?: string | null;
   price: Price | null;
   media: ProductMedia;
   on_stock?: boolean;
@@ -35,6 +37,8 @@ export type ProductCardState = {
   sold_out: boolean;
   // The first picture's URI (a placeholder when the product has none).
   image: string;
+  // The product page the card links to; "#" when the item has no page to open.
+  href: string;
   // "Last piece" when the real-time stock holds one, else empty.
   single_piece: string;
   // The "+" quick add: the product can go into the cart from the card (the click still asks the stock).

@@ -24,11 +24,11 @@ export function ProductCard({
   variant?: "default" | "compact";
   action?: ReactNode;
 }) {
-  const { sold_out, image, quick_add, wishlist_item } = useProductCard(product, variant === "compact");
+  const { sold_out, image, href, quick_add, wishlist_item } = useProductCard(product, variant === "compact");
 
   return (
     <Link
-      href={`/product/${product.url_key}`}
+      href={href}
       data-product-tile
       data-theme-example-card
       data-stock={sold_out ? "out" : "in"}

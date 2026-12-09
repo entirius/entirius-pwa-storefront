@@ -33,7 +33,7 @@ export function ProductCard({
 }) {
   const { t } = useI18n();
   const compact = variant === "compact";
-  const { sold_out, image, single_piece, quick_add, wishlist_item } = useProductCard(product, compact);
+  const { sold_out, image, href, single_piece, quick_add, wishlist_item } = useProductCard(product, compact);
 
   const wishlist = (
     <WishlistButton
@@ -49,7 +49,7 @@ export function ProductCard({
   if (compact) {
     return (
       <Link
-        href={`/product/${product.url_key}`}
+        href={href}
         data-product-tile
         data-stock={sold_out ? "out" : "in"}
         className="grid grid-cols-[5rem_1fr] gap-3 rounded-xl bg-card bg-gradient-card p-2 group relative"
@@ -85,7 +85,7 @@ export function ProductCard({
 
   return (
     <Link
-      href={`/product/${product.url_key}`}
+      href={href}
       data-product-tile
       data-stock={sold_out ? "out" : "in"}
       data-single-piece={single_piece ? "" : undefined}

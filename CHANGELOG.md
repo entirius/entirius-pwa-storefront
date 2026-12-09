@@ -19,6 +19,9 @@ All notable changes to this project are documented here. The format follows
   60 s, an API error lets the request through), also with filters and a custom `limit`.
 - The pagination renders real links with `rel="prev"` / `rel="next"` instead of `href="#"`, so crawlers follow them;
   search results too. Home and CMS pages get `og:url`.
+- A variant's product tile in a list (search, category) linked to `/product/null`. It now opens the parent product with
+  the variant chosen. `ProductCardState` has a new `href`, which the default card and the example themes use: a theme
+  with its own card should link to it instead of building `/product/<url_key>`.
 
 ## [0.1.0] - 2026-11-29
 

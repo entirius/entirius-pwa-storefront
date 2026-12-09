@@ -27,11 +27,11 @@ export function ProductCard({
 }) {
   const { t } = useI18n();
   const compact = variant === "compact";
-  const { sold_out, image, single_piece, quick_add, wishlist_item } = useProductCard(product, compact);
+  const { sold_out, image, href, single_piece, quick_add, wishlist_item } = useProductCard(product, compact);
 
   return (
     <Link
-      href={`/product/${product.url_key}`}
+      href={href}
       data-product-tile
       data-stock={sold_out ? "out" : "in"}
       className={compact ? "group grid grid-cols-[5rem_1fr] gap-3" : "group flex h-full flex-col gap-3"}

@@ -64,6 +64,7 @@ export const mock_storefront: Storefront = {
   useProductCard: (product) => ({
     sold_out: product.on_stock === false,
     image: product.media[0]?.[0]?.uri ?? "/placeholder.svg",
+    href: `/product/${product.url_key}`,
     single_piece: "",
     quick_add: product.price ? { sku: product.sku, name: product.name, url_key: product.url_key, price: product.price, media: product.media } : null,
     wishlist_item: { ...wishlist_item, sku: product.sku, name: product.name, url_key: product.url_key },

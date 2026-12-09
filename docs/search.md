@@ -42,6 +42,7 @@ categories and phrases stay as the API sends them.
   Omnibus line, "From" for a configurable product, in the active language), a thumb of `media[0]` (~320px source, else
   the first, else the placeholder) and the name. `product_href(product)`: a variant (no `url_key`) links to its parent's
   page with `?variant=<sku>`.
+  The product tile takes the same link from `useProductCard` (`href`); an item with neither key gets `#`.
 - **Overlay:** phone: shadcn `Sheet` `side="top"`. Desktop: the same Radix dialog, non-modal and without a portal, so it stays in the header, the page behind stays usable, and Radix still handles Escape, a click outside and the focus. Its results sit right under the top row and cover the menu row: the pointer on its way to them must not cross a menu trigger, which would open the megamenu over them. **Input:** `InputGroup`. **Live query:** 300ms debounce, gated `enabled: q.trim().length >= 2`, `placeholderData: (prev) => prev`.
 
 ## Files

@@ -7,6 +7,7 @@
 import type { ProductCardData, ProductCardState } from "@entirius/storefront-sdk/product/card";
 import type { MediaSource } from "@entirius/storefront-sdk/product";
 import { image_placeholder } from "@/utils/NORMALIZERS/media.normalizer";
+import { product_href } from "@/lib/search/search.query";
 import { buy_block } from "@/lib/buy-rules";
 import { useSinglePiece } from "@/app/[customer_country]/(catalog)/catalog/[catalog_url_key]/_components/use-single-piece";
 
@@ -28,6 +29,7 @@ export function useProductCard(product: ProductCardData, compact: boolean): Prod
   return {
     sold_out,
     image: picture[0].uri,
+    href: product_href(product),
     single_piece,
     quick_add:
       can_quick_add && product.price
