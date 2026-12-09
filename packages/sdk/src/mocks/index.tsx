@@ -192,7 +192,7 @@ export const mock_listing_page: ListingPageModel = {
   error: null,
   products: [mock_product, { ...mock_product, sku: "MOCK-2", url_key: "mock-toy", name: "Mock toy", on_stock: false }],
   filtered: false,
-  pagination: { page: 1, has_prev: false, has_next: true, go: noop, pending: false },
+  pagination: { page: 1, has_prev: false, has_next: true, href: (page: number) => (page > 1 ? `/catalog/example?page=${page}` : "/catalog/example"), go: noop, pending: false },
   list_ref: createRef<HTMLDivElement>(),
   blocks: { notify_similar: null },
 };

@@ -16,6 +16,7 @@ import {
   build_catalog_jsonld,
   build_catalog_metadata,
   build_organization_jsonld,
+  build_page_open_graph,
   build_product_jsonld,
   build_product_metadata,
 } from "./build";
@@ -83,6 +84,28 @@ describe("catalog SEO", () => {
     expect(build_catalog_metadata({ ...CATEGORY, noindex: false }, CTX).robots).toBeUndefined();
   });
 
+  it("canonical and og:url name the page from the second on", () => {
+    const meta = build_catalog_metadata(CATEGORY, { ...CTX, page: 2 });
+    expect(meta.alternates?.canonical).toBe("/catalog/office-toys?page=2");
+    expect(meta.openGraph?.url).toBe("/catalog/office-toys?page=2");
+    expect(build_catalog_metadata(CATEGORY, { country: "pl", page: 3 }).alternates?.canonical).toBe(
+      "/pl/catalog/office-toys?page=3",
+    );
+  });
+
+  it("hreflang languages only on the first page: a later page names itself alone", () => {
+    const languages = { en: "/catalog/office-toys", "pl-PL": "/pl/catalog/office-toys" };
+    expect(build_catalog_metadata(CATEGORY, { ...CTX, languages }).alternates?.languages).toEqual(languages);
+    expect(build_catalog_metadata(CATEGORY, { ...CTX, page: 1, languages }).alternates?.languages).toEqual(languages);
+    expect(build_catalog_metadata(CATEGORY, { ...CTX, page: 2, languages }).alternates?.languages).toBeUndefined();
+  });
+
+  it.each([undefined, 0, 1])("canonical stays the bare address for page %s", (page) => {
+    const meta = build_catalog_metadata(CATEGORY, { ...CTX, page });
+    expect(meta.alternates?.canonical).toBe("/catalog/office-toys");
+    expect(meta.openGraph?.url).toBe("/catalog/office-toys");
+  });
+
   it("JSON-LD: CollectionPage with description and image, then the breadcrumbs", () => {
     const [page, trail] = build_catalog_jsonld(CATEGORY, CTX);
     expect(page).toMatchObject({
@@ -91,6 +114,17 @@ describe("catalog SEO", () => {
       image: resolve_media_url("/media/category/toys.jpg"),
     });
     expect(trail).toMatchObject({ "@type": "BreadcrumbList" });
+  });
+});
+
+describe("page open graph", () => {
+  it("names the address and keeps the site-wide name, type and images", () => {
+    expect(build_page_open_graph("/o-nas")).toEqual({
+      url: "/o-nas",
+      siteName: SITE_NAME,
+      type: "website",
+      images: DEFAULT_OG_IMAGES,
+    });
   });
 });
 
