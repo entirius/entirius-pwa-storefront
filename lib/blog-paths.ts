@@ -19,15 +19,6 @@ export const blog_post_path = (slug: string) => `${BLOG_PATH}/${encodeURICompone
 
 export const blog_author_path = (slug: string) => `${BLOG_PATH}/authors/${encodeURIComponent(slug)}`;
 
-// `?page=` of a list as a page number (a repeated parameter counts once): 1 when absent, 0 for anything but a whole
-// number from 1 that JavaScript holds exactly.
-export function page_param(value: string | string[] | undefined): number {
-  const raw = ((Array.isArray(value) ? value[0] : value) ?? "").trim();
-  if (raw === "") return 1;
-  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw))) return 0;
-  return Number(raw) >= 1 ? Number(raw) : 0;
-}
-
 // Page numbers around the current one, `null` for a gap: 1 … 4 5 6 … 12. A gap of one page shows the page.
 export function page_numbers(current: number, total: number): (number | null)[] {
   const shown = [...new Set([1, current - 1, current, current + 1, total])]

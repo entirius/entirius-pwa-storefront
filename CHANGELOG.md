@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `useListingPage().pagination.href(page)` in the SDK (`/catalog/listing`): the address of a page, the current one's
+  other parameters kept and `page` left out for the first. The default theme's pagination links to it, and the core's
+  `go()` pushes the same address, so a click to page 1 no longer leaves `?page=1` behind. A theme that ejected
+  `catalog/pagination` keeps its `href="#"` links until it uses `href`.
+
+### Fixed
+
+- Category pages 2+ name themselves in canonical and `og:url` (`?page=N`); hreflang only on page 1, as on the blog.
+- A category page past the last one answers 404 (proxy.ts asks the products query for that page's first item; cached
+  60 s, an API error lets the request through), also with filters and a custom `limit`.
+- The pagination renders real links with `rel="prev"` / `rel="next"` instead of `href="#"`, so crawlers follow them;
+  search results too. Home and CMS pages get `og:url`.
+
 ## [0.1.0] - 2026-11-29
 
 ### Changed

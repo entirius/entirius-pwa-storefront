@@ -62,7 +62,7 @@ export const load_product = (api: Api, options: { product_url_key: string }) =>
   _load_product(api, options.product_url_key);
 ```
 
-For loaders whose options are open-ended (catalog filters, pagination), serialize with sorted keys — see `stable_key()` in `catalog/[catalog_url_key]/api.query.ts`.
+For loaders whose options are open-ended (catalog filters, pagination), serialize with sorted keys — see `stable_key()` in `lib/list-params.ts`, next to the other readers of a list's query string (`page_param`, `listing_filters`, `CATALOG_PAGE_SIZE`), which the pages and `proxy.ts` share. A module the proxy loads stays pure: no React, no route module.
 
 A Server Component that has already awaited a response can skip the loader entirely: `product_query(api, options, response)` takes an optional third argument and feeds `PrefetchBoundary` directly.
 

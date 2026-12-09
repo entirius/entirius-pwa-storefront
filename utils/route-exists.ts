@@ -13,9 +13,8 @@ import {
   API_CMS_STATIC_PAGE_ROUTE,
   API_PRODUCTS_ROUTE,
 } from "@/API/api.routes";
-import { CATALOG_PAGE_SIZE, listing_filters, stable_key } from "@/app/[customer_country]/(catalog)/catalog/[catalog_url_key]/api.query";
 import { LAYOUT_ROUTE_PREFIX } from "@/app/_components/layout-slots/api.query";
-import { page_param } from "@/lib/blog-paths";
+import { CATALOG_PAGE_SIZE, listing_filters, page_param, stable_key } from "@/lib/list-params";
 import { LANGUAGES } from "@/lib/languages";
 import { with_stock_first } from "@/lib/stock-sort";
 
