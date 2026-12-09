@@ -43,6 +43,9 @@ export type ListingPageModel = {
     page: number;
     has_prev: boolean;
     has_next: boolean;
+    // The address of a page: the current address with its other parameters, `page` left out for the first. A link
+    // with it is what crawlers follow and what opens in a new tab; `go` pages in place.
+    href: (page: number) => string;
     go: (page: number) => void;
     // A page change is on its way.
     pending: boolean;

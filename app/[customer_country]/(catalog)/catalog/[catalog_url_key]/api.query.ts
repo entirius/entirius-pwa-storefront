@@ -16,11 +16,9 @@ import {
   type RawProduct,
 } from "@/utils/NORMALIZERS/product.normalizer";
 import { with_stock_first } from "@/lib/stock-sort";
+import { stable_key, type ListingFilters } from "@/lib/list-params";
 
 type Api = ReturnType<typeof create_api>;
-
-// The listing's filter, sort and range params as the query string carries them: q_<idx>, s_<idx>, r_<idx>.
-export type ListingFilters = Record<`${"q" | "s" | "r"}_${string}`, string | string[]>;
 
 // One page of a listing: a category's or a search phrase's.
 export type ListingOptions = ListingFilters & {
@@ -180,30 +178,11 @@ export const filters_query = (api: Api, options: Partial<ListingOptions>) => ({
   },
 });
 
-// The listing's filters from the page's query string: q_/s_/r_ params go to the backend as-is (prefix
-// kept) — the v2 backend parses them directly, so no strip/nest is needed anymore.
-export const listing_filters = (
-  search_params: Record<string, string | string[] | undefined>,
-): ListingFilters =>
-  Object.fromEntries(
-    Object.entries(search_params).filter(
-      (entry): entry is [string, string | string[]] =>
-        ["q_", "s_", "r_"].some((p) => entry[0].startsWith(p)) && entry[1] !== undefined,
-    ),
-  );
-
 // ------------------------------------------------------------
 // ------------------------------------------------------------
 // loader/fetcher function
 // ------------------------------------------------------------
 // ------------------------------------------------------------
-// React.cache() compares arguments with Object.is, so an options object is a
-// fresh reference at every call site and never hits. Serializing it with sorted
-// keys turns the cache key into a primitive, which makes the dedup hold no
-// matter how many places ask for the same page of the same catalog.
-const stable_key = (options: Record<string, unknown>) =>
-  JSON.stringify(Object.keys(options).sort().map((k) => [k, options[k]]));
-
 const _load_catalog = cache(async (api: Api, options_key: string) => {
   if (!api) throw new Error("API instance is not found");
   // ------------------------------------------------------------

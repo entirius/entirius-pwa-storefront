@@ -8,11 +8,8 @@ import { omnibus_prefetch, is_discounted } from "@/lib/omnibus/omnibus.query";
 import { get_server_api } from "@/lib/seo/server-api";
 import { get_i18n } from "@/lib/i18n/i18n.server";
 import { SEARCH_MIN_CHARS } from "@/lib/search/search.query";
-import {
-  catalog_query,
-  listing_filters,
-  load_catalog,
-} from "@/app/[customer_country]/(catalog)/catalog/[catalog_url_key]/api.query";
+import { listing_filters } from "@/lib/list-params";
+import { catalog_query, load_catalog } from "@/app/[customer_country]/(catalog)/catalog/[catalog_url_key]/api.query";
 import { ListingPageRuntime } from "@/app/[customer_country]/(catalog)/catalog/[catalog_url_key]/_components/listing-runtime.client";
 import { ListingPage } from "@theme/catalog/listing-page";
 

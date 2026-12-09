@@ -183,6 +183,14 @@ export function build_product_jsonld(
 }
 
 // ------------------------------------------------------------
+// Open Graph of a page that names its own address: Next replaces `openGraph` as a whole, so the site-wide
+// name, type and images (app/layout.tsx) are repeated next to the url.
+// ------------------------------------------------------------
+export function build_page_open_graph(url: string): NonNullable<Metadata["openGraph"]> {
+  return { url, siteName: SITE_NAME, type: "website", images: DEFAULT_OG_IMAGES };
+}
+
+// ------------------------------------------------------------
 // Catalog / category — Metadata
 // ------------------------------------------------------------
 export function build_catalog_metadata(
@@ -192,14 +200,15 @@ export function build_catalog_metadata(
 ): Metadata {
   const bag = resolve(raw, SEO_FIELDS.CATALOG_META, opts.pick);
   const url_key = bag.url_key ?? ctx.url_key;
-  const canonical = url_key ? profile_path(ctx.country, `/catalog/${url_key}`) : undefined;
+  const address = url_key ? profile_path(ctx.country, `/catalog/${url_key}`) : undefined;
+  const canonical = address && ctx.page && ctx.page > 1 ? `${address}?page=${ctx.page}` : address;
   const images = bag.image ? [bag.image] : DEFAULT_OG_IMAGES;
 
   return {
     title: bag.title,
     description: bag.description,
     robots: robots(bag),
-    alternates: canonical ? { canonical, languages: ctx.languages } : undefined,
+    alternates: canonical ? { canonical, languages: ctx.page && ctx.page > 1 ? undefined : ctx.languages } : undefined,
     openGraph: {
       title: bag.title,
       description: bag.description,
@@ -241,7 +250,7 @@ export function build_catalog_jsonld(
 
 // ------------------------------------------------------------
 // BreadcrumbList from an API category trail ({ name, url_key }[]): category
-// `breadcrumbs`, or a product's `categories[0].path`. `current` appends the
+// `breadcrumbs`, or the path of a product's deepest category. `current` appends the
 // page itself (a product) as the last item.
 // ------------------------------------------------------------
 type TrailNode = { name?: string; url_key?: string };

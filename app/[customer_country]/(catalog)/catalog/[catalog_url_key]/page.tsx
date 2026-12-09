@@ -5,7 +5,8 @@
 import { Metadata } from "next";
 import { PrefetchBoundary } from "@/lib/prefetch_boundary";
 import { decode_param } from "@/lib/route-params";
-import { catalog_query, listing_filters, load_catalog, load_category } from "./api.query";
+import { CATALOG_PAGE_SIZE, listing_filters, page_param } from "@/lib/list-params";
+import { catalog_query, load_catalog, load_category } from "./api.query";
 import { omnibus_prefetch, is_discounted } from "@/lib/omnibus/omnibus.query";
 import { get_server_api } from "@/lib/seo/server-api";
 import { build_catalog_metadata, build_catalog_jsonld } from "@/lib/seo/build";
@@ -22,14 +23,15 @@ interface Props {
     catalog_url_key: string;
   }>;
   searchParams: Promise<{
-    page?: string;
-    limit?: string;
+    page?: string | string[];
+    limit?: string | string[];
     [key: string]: string | string[] | undefined;
   }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { customer_country, ...route } = await params;
+  const page = page_param((await searchParams).page);
   const catalog_url_key = decode_param(route.catalog_url_key);
   const api = await get_server_api();
   const category = await load_category(api, { url_key: catalog_url_key });
@@ -39,7 +41,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return build_catalog_metadata(category, {
     country: customer_country,
     url_key: catalog_url_key,
-    languages: await catalog_alternates("catalog", category.url_key ?? catalog_url_key, language),
+    page,
+    languages: page > 1 ? undefined : await catalog_alternates("catalog", category.url_key ?? catalog_url_key, language),
   });
 }
 
@@ -49,7 +52,7 @@ const LONG_DESCRIPTION = 160;
 export default async function CatalogPage({ params, searchParams }: Props) {
   const { customer_country, ...route } = await params;
   const catalog_url_key = decode_param(route.catalog_url_key);
-  const { page = "1", limit = "16", ...search_params } = await searchParams;
+  const { page = "1", limit = CATALOG_PAGE_SIZE, ...search_params } = await searchParams;
 
   // Same instance generateMetadata used; load_category keys its React cache on
   // the url_key string, so the two calls collapse to one fetch.
@@ -68,8 +71,9 @@ export default async function CatalogPage({ params, searchParams }: Props) {
 
   const options = {
     category: catalog_url_key,
-    page,
-    page_size: limit,
+    // A repeated `page` / `limit` counts once, its first value, as in generateMetadata and proxy.ts.
+    page: Array.isArray(page) ? page[0] : page,
+    page_size: Array.isArray(limit) ? limit[0] : limit,
     ...listing_filters(search_params),
   };
 

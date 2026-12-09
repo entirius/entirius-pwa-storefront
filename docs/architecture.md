@@ -438,6 +438,7 @@ cart" read it.
   (`lib/stock-sort.ts`, applied in `load_catalog`). A tile of an in-stock product with exactly one piece shows message
   `product.single_piece` and `data-single-piece` (empty message = off, no request; `lib/stock-batch.ts` batches the
   tiles' stock lookups of one list into one `stock/` call).
+  Pages 2+ name themselves in canonical (`?page=N`) and carry no hreflang.
 - CMS buttons of type `catalog` / `product` (and `internal` `/c/…` / `/p/…`) link with the url key of the active
   language (`lib/url-keys.ts`, `load_url_key`, read with the document's data before it renders); any failure keeps
   the key the editor typed.

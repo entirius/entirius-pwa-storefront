@@ -4,6 +4,7 @@
 
 import type { NextConfig } from "next";
 import { API_BASE_URL } from "@/_CONFIG/app.config.json";
+import { HTML_LIMITED_BOTS } from "./utils/html-limited-bots";
 import { api_remote_pattern, is_loopback_api } from "./utils/image-host";
 
 // Backend media (`/media/...`, CMS uploads) is served from the API host — see
@@ -30,6 +31,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/media/:path*", destination: `${API_BASE_URL}/media/:path*` }];
   },
+  htmlLimitedBots: HTML_LIMITED_BOTS,
   skipTrailingSlashRedirect: true,
   experimental: {
     staleTimes: {

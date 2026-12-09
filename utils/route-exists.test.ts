@@ -4,7 +4,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import channels from "@/_CONFIG/channels.config.json";
-import { clear_route_cache, is_app_route, localized_catalog_key, route_exists } from "./route-exists";
+import {
+  catalog_page_exists,
+  clear_route_cache,
+  is_app_route,
+  localized_catalog_key,
+  route_exists,
+} from "./route-exists";
 
 // A channel the shop is configured for: route_exists only asks the API about those.
 const [CHANNEL] = Object.keys(channels);
@@ -118,6 +124,112 @@ describe("route_exists", () => {
     expect(await localized_catalog_key(["catalog", "toys"], { ...CTX, language: "pl" })).toBe("zabawki");
     expect(await localized_catalog_key(["catalog", "toys"], { ...CTX, language: "en" })).toBeNull();
     expect(await localized_catalog_key(["product", "toys"], { ...CTX, language: "pl" })).toBeNull();
+  });
+});
+
+describe("catalog_page_exists", () => {
+  beforeEach(() => clear_route_cache());
+  afterEach(() => vi.unstubAllGlobals());
+
+  // The category exists; its listing has `products` on the asked page.
+  const listing = (products: unknown[], status = 200) =>
+    vi.fn<(url: string | URL) => Promise<Response>>(async (url) => {
+      if (!new URL(String(url)).pathname.endsWith("/products/")) return Response.json({ results: [{ url_key: "sets" }] });
+      return new Response(JSON.stringify({ results: products, has_next_page: false }), { status });
+    });
+  const product_calls = (fetch: ReturnType<typeof listing>) =>
+    fetch.mock.calls.map(([url]) => new URL(String(url))).filter((url) => url.pathname.endsWith("/products/"));
+  const search = (query: string) => new URLSearchParams(query);
+
+  it("answers false for a page past the last one: the page's query for its first item alone", async () => {
+    const fetch = listing([]);
+    vi.stubGlobal("fetch", fetch);
+    expect(await catalog_page_exists(["catalog", "sets"], search("page=9&q_color=red&q_color=blue&utm=x"), CTX)).toBe(false);
+    const [url] = product_calls(fetch);
+    expect(url.pathname).toBe(`/api/matrix/v2/${CHANNEL}/products/`);
+    expect(url.searchParams.get("category")).toBe("sets");
+    expect(url.searchParams.get("page")).toBe("129"); // (9 - 1) * 16 + 1
+    expect(url.searchParams.get("page_size")).toBe("1");
+    expect(url.searchParams.getAll("q_color")).toEqual(["red", "blue"]);
+    expect(url.searchParams.get("language")).toBe("en");
+    expect(url.searchParams.has("utm")).toBe(false);
+    expect(url.searchParams.has("include")).toBe(false);
+  });
+
+  it("answers true for a page with products, with the request's page size", async () => {
+    const fetch = listing([{ sku: "A" }]);
+    vi.stubGlobal("fetch", fetch);
+    expect(await catalog_page_exists(["catalog", "sets"], search("page=2&limit=32"), CTX)).toBe(true);
+    expect(product_calls(fetch)[0].searchParams.get("page")).toBe("33"); // (2 - 1) * 32 + 1
+  });
+
+  it("does not ask for page 1, no page, a page number the page reads as 1, or a page size it cannot place", async () => {
+    const fetch = listing([]);
+    vi.stubGlobal("fetch", fetch);
+    for (const query of ["", "page=1", "page=abc", "page=0", "page=", "page=3&limit=abc", "page=3&limit=0", "page=3&limit=101"]) {
+      expect(await catalog_page_exists(["catalog", "sets"], search(query), CTX), query).toBe(true);
+    }
+    expect(product_calls(fetch)).toHaveLength(0);
+  });
+
+  it("leaves other addresses and a missing category alone", async () => {
+    const fetch = vi.fn<(url: string | URL) => Promise<Response>>(async () => Response.json({ results: [] }));
+    vi.stubGlobal("fetch", fetch);
+    expect(await catalog_page_exists(["search"], search("page=9"), CTX)).toBe(true);
+    expect(await catalog_page_exists(["catalog", "missing"], search("page=9"), CTX)).toBe(true);
+    expect(product_calls(fetch)).toHaveLength(0);
+  });
+
+  it("counts API trouble as existing: only an empty list is a missing page", async () => {
+    for (const status of [400, 404, 500]) {
+      clear_route_cache();
+      vi.stubGlobal("fetch", listing([], status));
+      expect(await catalog_page_exists(["catalog", "sets"], search("page=3"), CTX), String(status)).toBe(true);
+    }
+    clear_route_cache();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL) =>
+        Response.json(new URL(String(url)).pathname.endsWith("/products/") ? { data: [] } : { results: [{ url_key: "sets" }] }),
+      ),
+    );
+    expect(await catalog_page_exists(["catalog", "sets"], search("page=3"), CTX)).toBe(true);
+    clear_route_cache();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL) =>
+        new URL(String(url)).pathname.endsWith("/products/")
+          ? Promise.reject(new DOMException("timeout", "TimeoutError"))
+          : Response.json({ results: [{ url_key: "sets" }] }),
+      ),
+    );
+    expect(await catalog_page_exists(["catalog", "sets"], search("page=3"), CTX)).toBe(true);
+  });
+
+  it("reads the first value of a repeated page or limit, as the page does", async () => {
+    const fetch = listing([]);
+    vi.stubGlobal("fetch", fetch);
+    expect(await catalog_page_exists(["catalog", "sets"], search("page=2&page=999&limit=32&limit=7"), CTX)).toBe(false);
+    expect(product_calls(fetch)[0].searchParams.get("page")).toBe("33"); // (2 - 1) * 32 + 1
+  });
+
+  it("keeps one cache entry whatever the order of the params", async () => {
+    const fetch = listing([]);
+    vi.stubGlobal("fetch", fetch);
+    await catalog_page_exists(["catalog", "sets"], search("page=5&r_price=0&q_color=red"), CTX);
+    await catalog_page_exists(["catalog", "sets"], search("q_color=red&r_price=0&page=5"), CTX);
+    expect(product_calls(fetch)).toHaveLength(1);
+  });
+
+  it("caches the answer per page, filters and profile", async () => {
+    const fetch = listing([]);
+    vi.stubGlobal("fetch", fetch);
+    await catalog_page_exists(["catalog", "sets"], search("page=5"), CTX);
+    await catalog_page_exists(["catalog", "sets"], search("page=5"), CTX);
+    expect(product_calls(fetch)).toHaveLength(1);
+    await catalog_page_exists(["catalog", "sets"], search("page=5&r_price=0&r_price=50"), CTX);
+    await catalog_page_exists(["catalog", "sets"], search("page=5"), { ...CTX, language: "pl" });
+    expect(product_calls(fetch)).toHaveLength(3);
   });
 });
 
