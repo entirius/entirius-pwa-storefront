@@ -40,9 +40,11 @@ categories and phrases stay as the API sends them.
   `NORM_PRODUCTS_DATA`, no `seed`/`["product", url_key]` cache warming.
 - **The row** (`search-product-row.tsx`) shows the catalog's `ProductPrice` (compact: base + struck-through special,
   Omnibus line, "From" for a configurable product, in the active language), a thumb of `media[0]` (~320px source, else
-  the first, else the placeholder) and the name. `product_href(product)`: a variant (no `url_key`) links to its parent's
-  page with `?variant=<sku>`.
-  The product tile takes the same link from `useProductCard` (`href`); an item with neither key gets `#`.
+  the first, else the placeholder) and the name. `product_href(product)` (`lib/stored-product.ts`, one rule for search
+  rows, tiles, cart lines and the wishlist): a variant (a row with `parent_sku` / `parent_url_key`) links to its
+  parent's page with `?variant=<sku>`, even where it has a page of its own; anything else to `/product/<url_key>`. Keys
+  are used as the API sends them, a missing one is not repaired. The product tile takes the same link from
+  `useProductCard` (`href`).
 - **Overlay:** phone: shadcn `Sheet` `side="top"`. Desktop: the same Radix dialog, non-modal and without a portal, so it stays in the header, the page behind stays usable, and Radix still handles Escape, a click outside and the focus. Its results sit right under the top row and cover the menu row: the pointer on its way to them must not cross a menu trigger, which would open the megamenu over them. **Input:** `InputGroup`. **Live query:** 300ms debounce, gated `enabled: q.trim().length >= 2`, `placeholderData: (prev) => prev`.
 
 ## Files
@@ -65,7 +67,7 @@ categories and phrases stay as the API sends them.
 
 - Click the header's magnifier → an autofocused input opens: in a top sheet on a phone, spreading into the top row's free space on a desktop (the icons next to it stay put). Escape, a click outside or the close button closes it and clears the text.
 - < 2 chars → "type at least 2 characters" hint. ≥ 2 chars → debounced fetch.
-- Phrase click → refills input (re-runs). Category click → `/catalog/{url_key}`. Product click → `/product/{url_key}`, a variant → `/product/{parent_url_key}?variant={sku}` (closes sheet).
+- Phrase click → refills input (re-runs). Category click → `/catalog/{url_key}`. Product click → `/product/{url_key}`, a variant → `/product/{parent.url_key}?variant={sku}` (closes sheet).
 - Loading spinner in the input; error and empty states handled.
 - Enter (≥ 2 chars) or "Show all results" under the products → `/search?q=<text>` (closes sheet). The 404 page's
   field does the same.

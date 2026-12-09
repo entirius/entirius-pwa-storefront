@@ -14,6 +14,7 @@ import { NORM_PRODUCTS_DATA, type RawProduct } from "@/utils/NORMALIZERS/product
 import { discounts_body, kept_discounts, with_gift, type DiscountInput } from "@/utils/cart-discounts";
 import type { CartItem } from "@/stores/cart.store";
 import { cart_write_signal, in_cart_write_order } from "@/stores/cart-write-queue";
+import { stored_product } from "@/lib/stored-product";
 
 type Api = ReturnType<typeof create_api>;
 
@@ -34,7 +35,7 @@ const gift_products_query = (api: Api, skus: string[]) => ({
     if (error) throw new Error(error.message);
     const products: Record<string, GiftProduct> = {};
     for (const p of NORM_PRODUCTS_DATA(response?.results ?? [])) {
-      products[p.sku] = { sku: p.sku, name: p.name, url_key: p.url_key, price: p.price, media: p.media };
+      products[p.sku] = stored_product(p);
     }
     return products;
   },

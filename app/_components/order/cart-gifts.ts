@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import type { GiftLineModel, GiftPickerModel } from "@entirius/storefront-sdk/cart";
+import { product_href } from "@/lib/stored-product";
 import type { I18n } from "@entirius/storefront-sdk/i18n";
 import { price_lines } from "@entirius/storefront-sdk/i18n/price-lines";
 import type { Cart, CartLine, GratisRule } from "@/utils/NORMALIZERS/cart.normalizer";
@@ -40,7 +41,7 @@ export function gift_line(
   return {
     sku: line.sku,
     name: product?.name ?? line.sku,
-    href: product ? `/product/${product.url_key}` : null,
+    href: product ? product_href(product) : null,
     picture: product?.media?.[0]?.[0]?.uri,
     regular: line.unit_gross && line.unit_gross !== line.final_unit_gross ? i18n.price(line.unit_gross, currency) : null,
     unit: price(line.final_unit_gross),

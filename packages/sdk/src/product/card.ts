@@ -3,15 +3,15 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import type { Translate } from "../i18n/translate";
-import type { Price, ProductBadge, ProductMedia, WishlistItem } from "./types";
+import type { Price, ProductBadge, ProductMedia, ProductParent, StoredProduct, WishlistItem } from "./types";
 
 // What a product card shows: a listing, similar products, a CMS rail or the wishlist hand it over.
 export type ProductCardData = {
   sku: string;
   name: string;
   url_key: string;
-  // A variant in a list has no `url_key` of its own: it opens this product with the variant chosen.
-  parent_url_key?: string | null;
+  // A variant's configurable: the card opens it with the variant chosen.
+  parent?: ProductParent | null;
   price: Price | null;
   media: ProductMedia;
   on_stock?: boolean;
@@ -21,13 +21,8 @@ export type ProductCardData = {
   percent_off?: string | number | null;
 };
 
-export type QuickAddItem = {
-  sku: string;
-  name: string;
-  url_key: string;
-  price: Price;
-  media: ProductMedia;
-};
+// What the "+" puts in the cart: the stored shape, with a price to pay.
+export type QuickAddItem = StoredProduct & { price: Price };
 
 export type QuickAddState = "idle" | "busy" | "added" | "none";
 

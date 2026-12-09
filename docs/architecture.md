@@ -86,7 +86,7 @@ entirius-pwa-storefront/
 proxy.ts (middleware)
   → reads ct cookie / cf-ipcountry header
   → rewrites URL to /{country}/...
-  → sets ct, lg, cr, ch only where it decides another value than the request carried (30 days, like the browser's own writes); sets ch_key, cf_key, nl_key, ag_key, sa_key cookies (at/rt/uid belong to app/session/; `cid` is the browser's alone, never echoed)
+  → sets ct, lg, cr, ch only where it decides another value than the request carried (30 days, like the browser's own writes); sets ch_key, cf_key, nl_key, ag_key, sa_key cookies the same way, only where the request holds another value (at/rt/uid belong to app/session/; `cid` is the browser's alone, never echoed)
   → sets the Content-Security-Policy with a fresh nonce on the request (Next.js puts it on its scripts) and the response
 
 page.tsx (Server Component)
@@ -304,7 +304,11 @@ Two patterns:
 
 - **Server state** — TanStack Query. All API data goes through `useQuery` with co-located query definitions (`api.query.ts`). Server-prefetched via `PrefetchBoundary`, hydrated on client.
 - **Client state** — Zustand:
-  - `stores/cart.store.ts` and `stores/wishlist.store.ts` — persisted to localStorage with flat serialization
+  - `stores/cart.store.ts` and `stores/wishlist.store.ts` — persisted to localStorage with flat serialization. Both keep
+    one shape, `StoredProduct` of the SDK (`sku` the target, the chosen variant or the product; `url_key`; `parent` the
+    configurable of a variant or null; `name`, `price`, `media`, `product_type`, `description`), values as the API sends
+    them; the cart adds `quantity`. `stored_product()` (`lib/stored-product.ts`) builds it for a tile, the product page, the merge
+    at login, the wishlist sync and the gifts.
   - The local cart is the source of truth; the cart page and checkout sync it to the backend (`stores/cart.query.ts`).
     Only a cart created (POST) with the customer's token belongs to the account. On login `merge_cart_on_login()`
     (`stores/cart-login.ts`, in the cart write queue of `stores/cart-write-queue.ts` together with the sync: one write at a
@@ -392,8 +396,10 @@ Real-time stock of all variants is one `stock/` call with repeated `sku`.
   `variant-selection.ts`, page glue in `use-product-variants.ts`.
 - Colour swatches: an axis with `widget_type: "Swatch_Visual"` draws options whose `extension.color_hash` is `#RGB` /
   `#RRGGBB` as swatches (name in `aria-label`); options without a valid hash (patterns) stay text chips.
-- `?variant=<sku>` is set once the choice names a variant and is read on SSR. A variant has no url_key; links to
-  one go to `/product/<parent_url_key>?variant=<sku>` (search rows and product tiles do this).
+- `?variant=<sku>` is set once the choice names a variant and is read on SSR. Links to a variant go to
+  `/product/<parent url_key>?variant=<sku>`, also where the variant has a page of its own: search rows, product tiles,
+  cart lines and the wishlist (`product_href`, `lib/stored-product.ts`). Lists carry variants as rows of their own
+  (`parent_sku`, `parent_url_key`, normalized to `parent`).
 - The cart gets the variant SKU and the name `Product (option, option)`; the gallery follows the variant when it
   has pictures of its own.
 

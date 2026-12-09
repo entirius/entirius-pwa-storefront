@@ -18,6 +18,16 @@ All notable changes to this project are documented here. The format follows
   `Authorization` pair into `Bearer <value>`, so no route could send another kind of `Authorization`. The customer's
   `Bearer <token>` comes from the route's `refresh_on`, which every route asking for the token has (a unit test keeps
   it so). A pair whose value is empty sends no header, whatever the header.
+- The cart and the wishlist keep one shape in localStorage, `StoredProduct` in the SDK (`/product`): `sku` (the target:
+  the chosen variant, or the product itself), `url_key`, `parent` (the configurable of a variant, `{ sku, url_key }`,
+  or null), `name`, `price`, `media`, `product_type`, `description`; a cart line adds `quantity`. `WishlistItem` is that
+  type and `QuickAddItem` is it with a price. `ProductCardData` gets `parent` (from the list rows' `parent_sku` and
+  `parent_url_key`) in place of the unreleased `parent_url_key`. Values stay as the API sends them: a key the backend
+  left out is not repaired.
+- A variant opens its parent's page with itself chosen wherever it is shown, also where it has a page of its own: its
+  tile in a list, its search row, its cart line and its wishlist entry (`product_href`, `lib/stored-product.ts`).
+  Before, a variant tile opened the variant's own page, its quick add and its wishlist entry linked by the variant's
+  own url key, and the product page's cart line of a chosen variant opened the parent without it.
 
 ### Fixed
 
@@ -29,6 +39,9 @@ All notable changes to this project are documented here. The format follows
 - A variant's product tile in a list (search, category) linked to `/product/null`. It now opens the parent product with
   the variant chosen. `ProductCardState` has a new `href`, which the default card and the example themes use: a theme
   with its own card should link to it instead of building `/product/<url_key>`.
+- proxy.ts writes the channel's keys (`ch_key`, `cf_key`, `nl_key`, `ag_key`, `sa_key`) like `ch`: only where the
+  request holds another value. Since 0.1.0 `ch` was written only on a change but the keys on every response, so a
+  response of the previous channel could leave the new channel with the old keys.
 
 ## [0.1.0] - 2026-11-29
 
