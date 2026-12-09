@@ -19,6 +19,7 @@ import { profile_path } from "@/lib/profile-path";
 import { resolve_media_url } from "@/utils/media-url";
 import type { BlogAuthorProfile, BlogPost, BlogPostCard } from "@/utils/NORMALIZERS/blog-post.normalizer";
 import { blog_author_path, blog_list_path, blog_post_path } from "@/lib/blog-paths";
+import type { CmsPageMeta } from "@/types/cms.types";
 
 // metadataBase absolutizes Metadata fields, but raw JSON-LD is emitted as-is —
 // schema.org expects absolute URLs, so build them against SITE_URL here.
@@ -35,6 +36,7 @@ type SeoBag = {
   url_key?: string;
   images?: string[];
   image?: string;
+  canonical?: string;
   noindex?: boolean;
   nofollow?: boolean;
   sku?: string;
@@ -71,12 +73,14 @@ type ProductJsonLd = {
 // ------------------------------------------------------------
 // Config-driven core: for each [outKey, source, transform?] tuple read the raw
 // object by dot-path, run the transform, and keep the first non-empty result
-// of the fallback chain in a flat bag. `pick` optionally filters to a subset of outKeys.
+// of the fallback chain in a flat bag. `pick` optionally filters to a subset of outKeys;
+// `warn: false` skips the empty-field warnings.
 // ------------------------------------------------------------
 function resolve(
   raw: unknown,
   fields: SeoField[],
   pick?: string[],
+  warn = true,
 ): SeoBag {
   const bag: Record<string, unknown> = {};
   for (const [outKey, source, transform] of fields) {
@@ -88,7 +92,7 @@ function resolve(
     }
     if (!is_empty(value)) {
       bag[outKey] = value;
-    } else if (DEBUG_MODE) {
+    } else if (warn && DEBUG_MODE) {
       _LOGGER({
         message: `SEO: field "${outKey}" resolved empty`,
         type: "warning",
@@ -105,6 +109,42 @@ type BuildOpts = { pick?: string[] };
 const robots = (bag: SeoBag): Metadata["robots"] =>
   bag.noindex || bag.nofollow ? { index: !bag.noindex, follow: !bag.nofollow } : undefined;
 
+// A canonical set in the CMS: an absolute http(s) URL as written, or a root path on SITE_URL. Any other value
+// (a bare word, a URL that does not parse, "", null) is no canonical, and the page names itself.
+function canonical_override(value: unknown): string | undefined {
+  const url = typeof value === "string" ? value.trim() : "";
+  if (/^https?:\/\/[^/]/i.test(url)) return URL.canParse(url) ? url : undefined;
+  return /^\/(?!\/)/.test(url) ? `${SITE_URL}${url}` : undefined;
+}
+
+// A URL as one address: scheme and host in lower case, no fragment, no trailing slash. The query stays.
+function bare_url(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.hash = "";
+    return parsed.href.replace(/\/+$/, "");
+  } catch {
+    return url.replace(/\/+$/, "");
+  }
+}
+
+// The CMS canonical when it names another address than the page's own path (`self`), else undefined. Such a page
+// stays out of the sitemap and drops its hreflang: its language versions belong to the canonical page.
+function canonical_elsewhere(self: string | undefined, value: unknown): string | undefined {
+  const url = canonical_override(value);
+  const own = site_url(self);
+  return url && (!own || bare_url(url) !== bare_url(own)) ? url : undefined;
+}
+
+// Whether the sitemap leaves out a category or product row at `self` (its address in a profile): read through the
+// same SEO.CATALOG_META / SEO.PRODUCT_META mapping as its page, so both agree. A category with `noindex`, or either
+// with a canonical elsewhere; a product page has no robots switch. Quiet: most rows carry neither field.
+export function sitemap_unlisted(raw: unknown, kind: "catalog" | "product", self: string): boolean {
+  const catalog = kind === "catalog";
+  const bag = resolve(raw, SEO_FIELDS[catalog ? "CATALOG_META" : "PRODUCT_META"], ["noindex", "canonical"], false);
+  return (catalog && !!bag.noindex) || !!canonical_elsewhere(self, bag.canonical);
+}
+
 // ------------------------------------------------------------
 // Product — Metadata
 // ------------------------------------------------------------
@@ -115,16 +155,19 @@ export function build_product_metadata(
 ): Metadata {
   const bag = resolve(raw, SEO_FIELDS.PRODUCT_META, opts.pick);
   const url_key = bag.url_key ?? ctx.url_key;
-  const canonical = url_key ? profile_path(ctx.country, `/product/${url_key}`) : undefined;
+  const address = url_key ? profile_path(ctx.country, `/product/${url_key}`) : undefined;
+  const elsewhere = canonical_elsewhere(address, bag.canonical);
+  const canonical = elsewhere ?? address;
+  const images = bag.image ? [bag.image] : (bag.images ?? DEFAULT_OG_IMAGES);
 
   return {
     title: bag.title,
     description: bag.description,
-    alternates: canonical ? { canonical, languages: ctx.languages } : undefined,
+    alternates: canonical ? { canonical, languages: elsewhere ? undefined : ctx.languages } : undefined,
     openGraph: {
       title: bag.title,
       description: bag.description,
-      images: bag.images ?? DEFAULT_OG_IMAGES,
+      images,
       url: canonical,
       siteName: SITE_NAME,
       type: "website",
@@ -133,7 +176,7 @@ export function build_product_metadata(
       card: "summary_large_image",
       title: bag.title,
       description: bag.description,
-      images: bag.images ?? DEFAULT_OG_IMAGES,
+      images,
     },
   };
 }
@@ -191,6 +234,42 @@ export function build_page_open_graph(url: string): NonNullable<Metadata["openGr
 }
 
 // ------------------------------------------------------------
+// CMS page — the robots switches of the CMS meta-kit: "No-index" / "No-follow"; any other value, or none, is
+// indexable.
+// ------------------------------------------------------------
+export const cms_page_robots = (meta: CmsPageMeta | undefined): SeoBag => ({
+  noindex: meta?.index === "No-index",
+  nofollow: meta?.follow === "No-follow",
+});
+
+// ------------------------------------------------------------
+// CMS page — Metadata. Without a share title or description Next fills them from the page title (with the site's
+// title template) and description; the share image (a path on the API host or an absolute URL) falls back to the
+// site-wide one.
+// ------------------------------------------------------------
+export function build_cms_page_metadata(
+  meta: CmsPageMeta | undefined,
+  canonical: string,
+  languages?: Record<string, string>,
+): Metadata {
+  const image = resolve_media_url(meta?.og_image);
+  const share = {
+    ...(meta?.og_title && { title: meta.og_title }),
+    ...(meta?.og_description && { description: meta.og_description }),
+    images: image ? [image] : DEFAULT_OG_IMAGES,
+  };
+
+  return {
+    ...(meta?.title && { title: meta.title }),
+    ...(meta?.description && { description: meta.description }),
+    robots: robots(cms_page_robots(meta)),
+    alternates: { canonical, languages },
+    openGraph: { ...build_page_open_graph(canonical), ...share },
+    twitter: { card: "summary_large_image", ...share },
+  };
+}
+
+// ------------------------------------------------------------
 // Catalog / category — Metadata
 // ------------------------------------------------------------
 export function build_catalog_metadata(
@@ -201,14 +280,16 @@ export function build_catalog_metadata(
   const bag = resolve(raw, SEO_FIELDS.CATALOG_META, opts.pick);
   const url_key = bag.url_key ?? ctx.url_key;
   const address = url_key ? profile_path(ctx.country, `/catalog/${url_key}`) : undefined;
-  const canonical = address && ctx.page && ctx.page > 1 ? `${address}?page=${ctx.page}` : address;
+  const paged = !!ctx.page && ctx.page > 1;
+  const elsewhere = paged ? undefined : canonical_elsewhere(address, bag.canonical);
+  const canonical = elsewhere ?? (address && paged ? `${address}?page=${ctx.page}` : address);
   const images = bag.image ? [bag.image] : DEFAULT_OG_IMAGES;
 
   return {
     title: bag.title,
     description: bag.description,
     robots: robots(bag),
-    alternates: canonical ? { canonical, languages: ctx.page && ctx.page > 1 ? undefined : ctx.languages } : undefined,
+    alternates: canonical ? { canonical, languages: paged || elsewhere ? undefined : ctx.languages } : undefined,
     openGraph: {
       title: bag.title,
       description: bag.description,
@@ -216,6 +297,12 @@ export function build_catalog_metadata(
       url: canonical,
       siteName: SITE_NAME,
       type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: bag.title,
+      description: bag.description,
+      images,
     },
   };
 }

@@ -46,12 +46,24 @@ export interface CmsImagesSet {
   desktop?: CmsImageSetVariant;
 }
 
+// The SEO fields of a page (CMS meta-kit). `index` / `follow` hold "Index" / "No-index" and "Follow" / "No-follow";
+// `og_image` is an image address, absolute or a path on the API host.
+export interface CmsPageMeta {
+  title?: string;
+  description?: string;
+  og_title?: string;
+  og_description?: string;
+  og_image?: string;
+  index?: string;
+  follow?: string;
+}
+
 // A published contentdb page, as the static-page endpoint returns it.
 export interface CmsPage {
   name?: string;
   language: string;
   routes: string[];
-  meta?: { title?: string; description?: string };
+  meta?: CmsPageMeta;
   content: CmsDocumentContent;
 }
 
