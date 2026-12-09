@@ -29,6 +29,9 @@ All notable changes to this project are documented here. The format follows
 - A variant's product tile in a list (search, category) linked to `/product/null`. It now opens the parent product with
   the variant chosen. `ProductCardState` has a new `href`, which the default card and the example themes use: a theme
   with its own card should link to it instead of building `/product/<url_key>`.
+- proxy.ts writes the channel's keys (`ch_key`, `cf_key`, `nl_key`, `ag_key`, `sa_key`) like `ch`: only where the
+  request holds another value. Since 0.1.0 `ch` was written only on a change but the keys on every response, so a
+  response of the previous channel could leave the new channel with the old keys.
 
 ## [0.1.0] - 2026-11-29
 
