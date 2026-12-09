@@ -393,7 +393,7 @@ Real-time stock of all variants is one `stock/` call with repeated `sku`.
 - Colour swatches: an axis with `widget_type: "Swatch_Visual"` draws options whose `extension.color_hash` is `#RGB` /
   `#RRGGBB` as swatches (name in `aria-label`); options without a valid hash (patterns) stay text chips.
 - `?variant=<sku>` is set once the choice names a variant and is read on SSR. A variant has no url_key; links to
-  one go to `/product/<parent_url_key>?variant=<sku>` (search rows do this).
+  one go to `/product/<parent_url_key>?variant=<sku>` (search rows and product tiles do this).
 - The cart gets the variant SKU and the name `Product (option, option)`; the gallery follows the variant when it
   has pictures of its own.
 
