@@ -2,9 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { z } from "zod";
+import { config } from "zod";
 
 // zod probes `new Function("")` while building a schema; under our CSP that raises a violation report.
-z.config({ jitless: true });
+config({ jitless: true });
 
-export { z };
+// `export *`, not `export { z }`: Turbopack cannot tree-shake a re-exported namespace and would bundle all of zod.
+export * from "zod";
