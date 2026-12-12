@@ -40,6 +40,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- zod no longer raises a Content Security Policy issue on the product page, checkout and the login and register
+  modals (Lighthouse Best Practices `inspector-issues`): it no longer probes `new Function("")` while building schemas
+  (`utils/validation/zod.ts` turns on `jitless`). Core code imports `z` from `@/utils/validation/zod`; lint rejects a
+  direct `zod` import.
 - Category pages 2+ name themselves in canonical and `og:url` (`?page=N`); hreflang only on page 1, as on the blog.
 - A category page past the last one answers 404 (proxy.ts asks the products query for that page's first item; cached
   60 s, an API error lets the request through), also with filters and a custom `limit`.
@@ -51,6 +55,9 @@ All notable changes to this project are documented here. The format follows
 - proxy.ts writes the channel's keys (`ch_key`, `cf_key`, `nl_key`, `ag_key`, `sa_key`) like `ch`: only where the
   request holds another value. Since 0.1.0 `ch` was written only on a change but the keys on every response, so a
   response of the previous channel could leave the new channel with the old keys.
+- The desktop megamenu panel no longer shows its own scrollbar when the system draws classic ones: the panel was 1 px
+  shorter inside than its content (its bottom border took the pixel). A menu taller than the screen still scrolls
+  inside the panel.
 
 ## [0.1.0] - 2026-11-29
 

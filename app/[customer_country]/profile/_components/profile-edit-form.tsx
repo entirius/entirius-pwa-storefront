@@ -9,7 +9,7 @@ import type { ProfileFormValues } from "@entirius/storefront-sdk/forms";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { z } from "@/utils/validation/zod";
 
 import { client_update_profile, type Profile } from "@/lib/auth-client";
 import { msg } from "@entirius/storefront-sdk/i18n";
