@@ -42,13 +42,24 @@ export type VariantOption = { value: string; label: string; color_hash: string |
 // swatch: the API's widget_type is "Swatch_Visual" (colours), so options with a color_hash draw as swatches.
 export type VariantAxis = { idx: string; label: string; swatch: boolean; options: VariantOption[] };
 
-export type WishlistItem = {
+// The configurable product a variant belongs to.
+export type ProductParent = { sku: string; url_key: string };
+
+// One product as the cart and the wishlist keep it (localStorage CART and WL): the same shape in both, the cart adds
+// only the quantity. `sku` is the target: the chosen variant, or the product itself. A variant opens its parent's
+// page with itself chosen (`?variant=`), even where it has a page of its own. `url_key` is the one the product came
+// with (a variant chosen on its parent's page: the parent's, the variants answer carries none). Values are kept as
+// the API sends them: data the backend got wrong shows wrong, nothing here repairs it.
+export type StoredProduct = {
   sku: string;
-  name: string;
   url_key: string;
+  parent: ProductParent | null;
+  name: string;
   price: Price | null;
+  media: ProductMedia;
   // Missing on items saved before the type was kept.
   product_type?: string;
   description: string;
-  media: ProductMedia;
 };
+
+export type WishlistItem = StoredProduct;

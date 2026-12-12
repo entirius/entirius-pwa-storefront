@@ -13,6 +13,7 @@ import { cart_query } from "@/stores/cart.query";
 import { stocks_query } from "@/app/[customer_country]/(product)/product/[product_url_key]/stock.query";
 import { useAuth } from "@/providers/auth.provider";
 import { useHydrated } from "@entirius/storefront-sdk/hooks";
+import { useI18n } from "@entirius/storefront-sdk/i18n/client";
 
 // Shared create-or-patch sync for the cart. The cart page and the checkout page
 // run this — the queryKey is derived from the local items, so TanStack dedupes to
@@ -36,6 +37,8 @@ export function useCartSync(enabled = true) {
   // merge_cart_on_login() (stores/cart-login.ts).
   const { isLoggedIn } = useAuth();
   const authId = isLoggedIn ? (access.get("uid") ?? null) : null;
+  // The page's language re-keys the cart too: a new one is written to the cart (cart_query).
+  const { language } = useI18n();
 
   // localStorage is client-only — gate the sync until hydrated to avoid an
   // SSR/CSR hydration mismatch.
@@ -46,7 +49,7 @@ export function useCartSync(enabled = true) {
     isFetching,
     error,
   } = useQuery({
-    ...cart_query(api, access, items, currency, authId),
+    ...cart_query(api, access, items, currency, language, authId),
     enabled: mounted && enabled,
   });
 

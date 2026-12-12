@@ -8,6 +8,7 @@ import { API_PRODUCTS_ROUTE, API_WISHLIST_PRODUCT_ROUTE, API_WISHLIST_ROUTE } fr
 import { NORM_PRODUCTS_DATA, type RawProduct } from "@/utils/NORMALIZERS/product.normalizer";
 import { useWishlistStore, type WishlistItem } from "@/stores/wishlist.store";
 import { _LOGGER } from "@/lib/logger";
+import { stored_product } from "@/lib/stored-product";
 import { notify } from "@/stores/notices.store";
 
 // A signed-in customer's wishlist lives on the account (accounts keeps the SKUs); the local store keeps the
@@ -44,15 +45,7 @@ async function snapshots(api: Api, skus: string[]): Promise<Items> {
   if (error) throw new Error(error.message);
   const items: Items = {};
   for (const p of NORM_PRODUCTS_DATA(response?.results ?? [])) {
-    items[p.sku] = {
-      sku: p.sku,
-      name: p.name,
-      url_key: p.url_key,
-      price: p.price,
-      product_type: p.product_type,
-      description: p.description ?? "",
-      media: p.media,
-    };
+    items[p.sku] = stored_product(p);
   }
   return items;
 }

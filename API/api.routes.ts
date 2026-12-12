@@ -151,6 +151,12 @@ export const API_COOKIE_CONSENTS_ROUTE =
 // stock route; fetch_builder also skips any request that carries credentials.
 export const SHARED_CACHE_SECONDS = 60;
 
+// A route that sends the customer's token gets `refresh_on: [401]` (plus `optional_refresh: true` when a guest calls
+// it too): `refresh_on` is what sends `Authorization: Bearer <token>` and renews an expired token. A
+// `["Authorization", "access_token"]` pair alone sends the raw token, because a `default_headers` pair sends its value
+// as it is for every header — keep it that way, never give one header a rule of its own in the fetch engine. The unit
+// tests in `api.setup.test.ts` fail a route that asks for the token without `refresh_on`, and an engine that rewrites
+// a pair's value.
 export const API_ROUTES_POLICY = {
   [API_CATEGORIES_ROUTE]: { default_querys: ["language"], shared_cache: true },
   [API_PRODUCTS_ROUTE]: { default_querys: ["language", "currency", "country"] },

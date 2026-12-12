@@ -14,6 +14,7 @@ import { useCartSync } from "@/stores/use-cart-sync";
 import { unit_price } from "@/app/_components/order/cart-price";
 import { DiscountCode } from "@/app/_components/order/discount-code.client";
 import { cart_alerts } from "@/app/_components/order/cart-alerts";
+import { product_href } from "@/lib/stored-product";
 import { gift_line, gift_picker } from "@/app/_components/order/cart-gifts";
 import { useCartGifts, useGiftSetter } from "@/app/_components/order/use-cart-gifts";
 import { order_steps } from "@/app/[customer_country]/checkout/_components/checkout-stepper";
@@ -45,7 +46,7 @@ export function CartPageRuntime({ children }: { children: ReactNode }) {
     return {
       sku,
       name: item.name,
-      href: `/product/${item.url_key}`,
+      href: product_href(item),
       picture: item.media?.[0]?.[0]?.uri,
       quantity: item.quantity,
       max,

@@ -46,6 +46,32 @@ describe("proxy", () => {
     expect(page_exists).not.toHaveBeenCalled();
   });
 
+  describe("the channel's keys (ch_key, cf_key, nl_key, ag_key, sa_key)", () => {
+    it("writes the checkout key a request lacks", async () => {
+      const response = await proxy(request("/cart", ""));
+      expect(response.cookies.get("ch_key")?.value).toBeTruthy();
+    });
+
+    // A response of the previous channel, in flight while the browser moved on, must not leave the new `ch` with its
+    // keys: like `ch`, a key is written only where the request holds another value.
+    it("leaves a key alone when the request holds it", async () => {
+      const first = await proxy(request("/cart", ""));
+      const ch = first.cookies.get("ch")?.value;
+      const key = first.cookies.get("ch_key")?.value;
+      const response = await proxy(request("/cart", `ch=${ch}; ch_key=${key}`));
+      expect(response.cookies.get("ch_key")).toBeUndefined();
+      expect(response.headers.get("set-cookie") ?? "").not.toContain("ch_key=");
+    });
+
+    it("replaces a key of another channel", async () => {
+      const first = await proxy(request("/cart", ""));
+      const ch = first.cookies.get("ch")?.value;
+      const response = await proxy(request("/cart", `ch=${ch}; ch_key=another-channels-key`));
+      expect(response.cookies.get("ch_key")?.value).toBe(first.cookies.get("ch_key")?.value);
+    });
+
+  });
+
   describe("the visitor's choices (ct, lg, cr, ch)", () => {
     const CHOICES = ["ct", "lg", "cr", "ch"];
     const decided = async () => {
