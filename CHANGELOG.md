@@ -3,7 +3,18 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-12
+
+Upgrade from 0.1.0, for a shop or a theme that changed the parts named here:
+
+- A theme with its own product card links to `href` of `ProductCardState`; a card that builds `/product/<url_key>`
+  itself keeps opening `/product/null` for a variant without its own address.
+- A theme that builds a `WishlistItem` or a `QuickAddItem` itself adds `parent` (`{ sku, url_key }` or `null`), the
+  latter also `product_type` and `description`: both types require them now.
+- Carts and wishlists saved in a browser by 0.1.0 are not rewritten: a variant saved from its tile keeps its old link
+  until the customer removes it.
+- The SEO fields of products and categories need new entries in `app.config.json` (under Added).
+- The sitemap lists more than 100 products only with entirius-django-matrix 5.2.1 or later.
 
 ### Added
 
@@ -11,7 +22,6 @@ All notable changes to this project are documented here. The format follows
   other parameters kept and `page` left out for the first. The default theme's pagination links to it, and the core's
   `go()` pushes the same address, so a click to page 1 no longer leaves `?page=1` behind. A theme that ejected
   `catalog/pagination` keeps its `href="#"` links until it uses `href`.
-
 - The SEO fields of the CMS reach the page head and the sitemap. CMS pages: `og_title`, `og_description`, `og_image`,
   a Twitter card, and robots from the Index / Follow switches (only "No-index" and "No-follow" hide). Categories and
   products: a canonical set in the CMS, `og_image_url` as a product's share image, `noindex` on products too (categories
@@ -37,6 +47,8 @@ All notable changes to this project are documented here. The format follows
   tile in a list, its search row, its cart line and its wishlist entry (`product_href`, `lib/stored-product.ts`).
   Before, a variant tile opened the variant's own page, its quick add and its wishlist entry linked by the variant's
   own url key, and the product page's cart line of a chosen variant opened the parent without it.
+- Security updates of dependencies: DOMPurify 3.5.1 (through `isomorphic-dompurify` 4.10), and cross-spawn 7.1.2 and
+  minimatch 11.0.12, which only the build uses.
 
 ### Fixed
 
