@@ -28,6 +28,8 @@ const item = (sku: string, name = sku): WishlistItem => ({
   sku,
   name,
   url_key: sku.toLowerCase(),
+  parent: null,
+  product_type: "SIMPLE",
   price: null,
   description: "",
   media: [],

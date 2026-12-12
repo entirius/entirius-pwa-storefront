@@ -76,6 +76,8 @@ export type RawProduct = {
   short_description?: string | null;
   on_stock?: boolean;
   product_type?: string;
+  // A variant's configurable (list answers carry variants as their own rows).
+  parent_sku?: string | null;
   parent_url_key?: string | null;
   price?: RawPrice | null;
   media?: unknown[];
@@ -96,6 +98,8 @@ function NORM_PRODUCTS_DATA(products: RawProduct[] | null | undefined) {
   return products.map((product) => ({
     ...product,
     price: NORM_PRICE_DATA(product.price),
+    // As the API sends it: a row with a parent SKU is a variant (a missing parent url key shows as it is).
+    parent: product.parent_sku ? { sku: product.parent_sku, url_key: String(product.parent_url_key) } : null,
     // Kept apart: the display price tuple has no room for it.
     percent_off: product.price?.has_special_price ? product.price.percent_off : null,
     specs: NORM_SPEC_GROUPS(product.attributes),

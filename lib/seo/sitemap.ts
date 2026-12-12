@@ -12,15 +12,20 @@ export const sitemap_path = (profile: string, kind: "product" | "catalog" | "pag
   profile_path(profile, kind === "page" ? (key === "home" ? "/" : `/${key}`) : `/${kind}/${key}`);
 
 // One entry per address. `items`: each page as its address in every profile (null = not there); each address
-// lists the page's addresses in the other profiles (hreflang), the same set the page itself declares.
-export function sitemap_entries(origin: string, items: [ProfileView, string | null][][]): MetadataRoute.Sitemap {
+// lists the page's addresses in the other profiles (hreflang), the same set the page itself declares. `hidden`:
+// addresses left out (noindex, canonical elsewhere) that stay alternates of the others.
+export function sitemap_entries(
+  origin: string,
+  items: [ProfileView, string | null][][],
+  hidden: Set<string> = new Set(),
+): MetadataRoute.Sitemap {
   const seen = new Set<string>();
   const out: MetadataRoute.Sitemap = [];
   for (const paths of items) {
     const languages = language_alternates(paths);
     const absolute = languages && Object.fromEntries(Object.entries(languages).map(([lang, path]) => [lang, origin + path]));
     for (const [, path] of paths) {
-      if (!path || seen.has(path)) continue;
+      if (!path || seen.has(path) || hidden.has(path)) continue;
       seen.add(path);
       out.push({ url: origin + path, ...(absolute && { alternates: { languages: absolute } }) });
     }

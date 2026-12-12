@@ -3,7 +3,73 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-12
+
+Upgrade from 0.1.0, for a shop or a theme that changed the parts named here:
+
+- A theme with its own product card links to `href` of `ProductCardState`; a card that builds `/product/<url_key>`
+  itself keeps opening `/product/null` for a variant without its own address.
+- A theme that builds a `WishlistItem` or a `QuickAddItem` itself adds `parent` (`{ sku, url_key }` or `null`), the
+  latter also `product_type` and `description`: both types require them now.
+- Carts and wishlists saved in a browser by 0.1.0 are not rewritten: a variant saved from its tile keeps its old link
+  until the customer removes it.
+- The SEO fields of products and categories need new entries in `app.config.json` (under Added).
+- The sitemap lists more than 100 products only with entirius-django-matrix 5.2.1 or later.
+
+### Added
+
+- `useListingPage().pagination.href(page)` in the SDK (`/catalog/listing`): the address of a page, the current one's
+  other parameters kept and `page` left out for the first. The default theme's pagination links to it, and the core's
+  `go()` pushes the same address, so a click to page 1 no longer leaves `?page=1` behind. A theme that ejected
+  `catalog/pagination` keeps its `href="#"` links until it uses `href`.
+- The SEO fields of the CMS reach the page head and the sitemap. CMS pages: `og_title`, `og_description`, `og_image`,
+  a Twitter card, and robots from the Index / Follow switches (only "No-index" and "No-follow" hide). Categories and
+  products: a canonical set in the CMS, `og_image_url` as a product's share image, `noindex` on products too (categories
+  had it). A page whose canonical is elsewhere drops its hreflang. The sitemap leaves out what is `noindex` or has its
+  canonical elsewhere. Upgrade: a shop adds these entries to `SEO` in its `app.config.json`, otherwise products and
+  categories stay as they were: `PRODUCT_META` `["image", "og_image_url", "absolute_url"]`, `["noindex", "noindex"]`,
+  `["canonical", "canonical_url"]`; `CATALOG_META` `["canonical", "canonical_url"]`. They need entirius-django-matrix
+  5.2.0. The switches of CMS pages work without configuration: before the upgrade, check which pages are set to No-index.
+
+### Changed
+
+- A route policy's `[header, access_key]` pair sends its value as it is again, for any header: 0.1.0 turned every
+  `Authorization` pair into `Bearer <value>`, so no route could send another kind of `Authorization`. The customer's
+  `Bearer <token>` comes from the route's `refresh_on`, which every route asking for the token has (a unit test keeps
+  it so). A pair whose value is empty sends no header, whatever the header.
+- The cart and the wishlist keep one shape in localStorage, `StoredProduct` in the SDK (`/product`): `sku` (the target:
+  the chosen variant, or the product itself), `url_key`, `parent` (the configurable of a variant, `{ sku, url_key }`,
+  or null), `name`, `price`, `media`, `product_type`, `description`; a cart line adds `quantity`. `WishlistItem` is that
+  type and `QuickAddItem` is it with a price. `ProductCardData` gets `parent` (from the list rows' `parent_sku` and
+  `parent_url_key`) in place of the unreleased `parent_url_key`. Values stay as the API sends them: a key the backend
+  left out is not repaired.
+- A variant opens its parent's page with itself chosen wherever it is shown, also where it has a page of its own: its
+  tile in a list, its search row, its cart line and its wishlist entry (`product_href`, `lib/stored-product.ts`).
+  Before, a variant tile opened the variant's own page, its quick add and its wishlist entry linked by the variant's
+  own url key, and the product page's cart line of a chosen variant opened the parent without it.
+- Security updates of dependencies: DOMPurify 3.5.1 (through `isomorphic-dompurify` 4.10), and cross-spawn 7.1.2 and
+  minimatch 11.0.12, which only the build uses.
+
+### Fixed
+
+- zod no longer raises a Content Security Policy issue on the product page, checkout and the login and register
+  modals (Lighthouse Best Practices `inspector-issues`): it no longer probes `new Function("")` while building schemas
+  (`utils/validation/zod.ts` turns on `jitless`). Core code imports `z` from `@/utils/validation/zod`; lint rejects a
+  direct `zod` import.
+- Category pages 2+ name themselves in canonical and `og:url` (`?page=N`); hreflang only on page 1, as on the blog.
+- A category page past the last one answers 404 (proxy.ts asks the products query for that page's first item; cached
+  60 s, an API error lets the request through), also with filters and a custom `limit`.
+- The pagination renders real links with `rel="prev"` / `rel="next"` instead of `href="#"`, so crawlers follow them;
+  search results too. Home and CMS pages get `og:url`.
+- A variant's product tile in a list (search, category) linked to `/product/null`. It now opens the parent product with
+  the variant chosen. `ProductCardState` has a new `href`, which the default card and the example themes use: a theme
+  with its own card should link to it instead of building `/product/<url_key>`.
+- proxy.ts writes the channel's keys (`ch_key`, `cf_key`, `nl_key`, `ag_key`, `sa_key`) like `ch`: only where the
+  request holds another value. Since 0.1.0 `ch` was written only on a change but the keys on every response, so a
+  response of the previous channel could leave the new channel with the old keys.
+- The desktop megamenu panel no longer shows its own scrollbar when the system draws classic ones: the panel was 1 px
+  shorter inside than its content (its bottom border took the pixel). A menu taller than the screen still scrolls
+  inside the panel.
 
 ## [0.1.0] - 2026-11-29
 

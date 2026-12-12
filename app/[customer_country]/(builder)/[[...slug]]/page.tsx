@@ -17,7 +17,7 @@ import { page_alternates } from "@/lib/seo/alternates";
 import type { CmsPage } from "@/types/cms.types";
 import { profile_path } from "@/lib/profile-path";
 import { JsonLd } from "@/lib/seo/json-ld";
-import { build_organization_jsonld } from "@/lib/seo/build";
+import { build_cms_page_metadata, build_organization_jsonld } from "@/lib/seo/build";
 import NotFound, { generateMetadata as not_found_metadata } from "@/app/not-found";
 
 interface Props {
@@ -47,11 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // One address per page, and the same page in the profiles whose language it is written in.
   const path = slug?.[0] ? `/${slug[0]}` : "/";
   const languages = page_alternates(path, pages.flatMap((page) => (page.language ? [page.language] : [])));
-  return {
-    ...(meta?.title && { title: meta.title }),
-    ...(meta?.description && { description: meta.description }),
-    alternates: { canonical: profile_path(customer_country, path), languages },
-  };
+  return build_cms_page_metadata(meta, profile_path(customer_country, path), languages);
 }
 
 export default async function BuilderPage({ params }: Props) {

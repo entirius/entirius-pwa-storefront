@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { z } from "zod";
+import { z } from "@/utils/validation/zod";
 import { msg, type MessageKey } from "@entirius/storefront-sdk/i18n";
 import { PHONE_CHARS, address_format_issues } from "./address-rules";
 

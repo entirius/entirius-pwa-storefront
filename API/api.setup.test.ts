@@ -235,7 +235,7 @@ describe("FETCH_METHOD customer credentials", () => {
     expect(fetch.mock.calls.filter(([url]) => String(url) === SESSION_REFRESH_PATH)).toHaveLength(1);
   });
 
-  it("builds an Authorization header from the token as a Bearer even for a route that does not refresh", async () => {
+  it("sends a header pair's value as it is: the Bearer comes from the refresh policy, not from the pair", async () => {
     const fetch = capture();
     const policy = API_ROUTES_POLICY[API_CART_SHIPPING_SELECT_ROUTE] as { refresh_on?: number[] };
     const refresh_on = policy.refresh_on;
@@ -245,7 +245,14 @@ describe("FETCH_METHOD customer credentials", () => {
     } finally {
       policy.refresh_on = refresh_on;
     }
-    expect(fetch.mock.calls[0][1]?.headers?.Authorization).toBe("Bearer tok123");
+    expect(fetch.mock.calls[0][1]?.headers?.Authorization).toBe("tok123");
+  });
+
+  it("sends no header for a pair whose value is empty, whatever the header", async () => {
+    const fetch = capture();
+    await create_api(cookies({ ...guest, ch_key: "" })).FETCH_METHOD(API_CART_SHIPPING_ROUTE);
+    const headers = fetch.mock.calls[0][1]?.headers ?? {};
+    expect(Object.keys(headers).map((name) => name.toLowerCase())).not.toContain("x-api-key");
   });
 
   it("sends no Authorization header for an access token cookie that is empty", async () => {
@@ -266,7 +273,8 @@ describe("FETCH_METHOD customer credentials", () => {
     expect(String(fetch.mock.calls[1][0])).toMatch(/payment-methods\/\?language=en$/);
   });
 
-  it("never lets a route's Authorization header carry the raw token, whatever else the route sets", async () => {
+  // A route that asks for the token without `refresh_on` would send it raw (the shipping selection did until 0.1.0).
+  it("sends the token as a Bearer on every route that asks for it", async () => {
     const fetch = capture();
     for (const [route, policy] of Object.entries(API_ROUTES_POLICY) as [string, { default_headers?: unknown[] }][]) {
       const asks_token = policy.default_headers?.some(

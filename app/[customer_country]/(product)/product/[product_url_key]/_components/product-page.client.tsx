@@ -27,6 +27,7 @@ import { notify_body } from "@/lib/notify-body";
 import { KEY_FACTS } from "@/lib/product-config";
 import { description_html, has_text } from "@/lib/rich-html";
 import { asks_stock, buy_block, sold_online } from "@/lib/buy-rules";
+import { stored_product } from "@/lib/stored-product";
 import { useStockAlertsAvailable } from "@/lib/stock-alerts";
 
 const PLACEHOLDER_MEDIA: ProductMedia = [[{ uri: image_placeholder, width: 600, height: 600 }]];
@@ -107,14 +108,12 @@ export function ProductPageRuntime({
   const canBuy = block === null && stock_known;
 
   const media = configurable?.media ?? (product.media?.length ? product.media : PLACEHOLDER_MEDIA);
-  const buy = {
-    sku: product.sku,
-    name: product.name,
-    url_key: product_url_key,
-    price: product.price,
-    media,
-    ...configurable?.buy,
-  };
+  // The product as the cart and the wishlist keep it (StoredProduct). A chosen variant goes in as itself, with this
+  // product as its parent: its line opens this page with it chosen.
+  const self = { ...stored_product(product), url_key: product_url_key, media };
+  const buy = configurable?.buy
+    ? { ...self, ...configurable.buy, parent: { sku: product.sku, url_key: product_url_key }, product_type: "SIMPLE" }
+    : self;
 
   const category = categories?.[0];
   // Sold out for good (stock answered, nothing to buy): offer to be told about a similar product.
@@ -195,15 +194,7 @@ export function ProductPageRuntime({
       max: Math.max(max, 1),
       add_to_cart,
     },
-    wishlist_item: {
-      sku: product.sku,
-      name: product.name,
-      url_key: product_url_key,
-      price: product.price,
-      product_type: product.product_type,
-      description: product.description ?? "",
-      media,
-    },
+    wishlist_item: self,
     notify_similar: {
       visible: sold_out && notify_available && !alert_sku,
       open: () => {

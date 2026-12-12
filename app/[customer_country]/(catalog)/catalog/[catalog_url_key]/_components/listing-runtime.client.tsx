@@ -5,7 +5,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useTransition, type ReactNode } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
 import {
@@ -169,6 +169,7 @@ export function ListingPageRuntime({
   const { t } = useI18n();
   const router = useRouter();
   const search_params = useSearchParams();
+  const pathname = usePathname();
   const api = useMemo(() => create_api(make_client_access()), []);
   const list_ref = useRef<HTMLDivElement>(null);
   const [pending, start_transition] = useTransition();
@@ -180,11 +181,17 @@ export function ListingPageRuntime({
   });
 
   const page = Number(options?.page ?? 1);
-  const go = (to: number) => {
+  // The first page has no `page` param: one address per page, the one its canonical names.
+  const href = (to: number) => {
     const params = new URLSearchParams(search_params.toString());
-    params.set("page", String(to));
+    if (to > 1) params.set("page", String(to));
+    else params.delete("page");
+    const search = params.toString();
+    return search ? `${pathname}?${search}` : pathname;
+  };
+  const go = (to: number) => {
     start_transition(() => {
-      router.push(`?${params.toString()}`, { scroll: false });
+      router.push(href(to), { scroll: false });
       // Both bars page the same list: always land at its top, whichever bar was used.
       list_ref.current?.scrollIntoView({ block: "start" });
     });
@@ -201,7 +208,7 @@ export function ListingPageRuntime({
     error: isError ? ((error as Error)?.message ?? "") : null,
     products: data?.data ?? [],
     filtered,
-    pagination: { page, has_prev: page > 1, has_next: data?.pagination?.has_next_page ?? false, go, pending },
+    pagination: { page, has_prev: page > 1, has_next: data?.pagination?.has_next_page ?? false, href, go, pending },
     list_ref,
     blocks: {
       notify_similar:

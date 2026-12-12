@@ -9,6 +9,7 @@ import { NORM_PRODUCTS_DATA, type RawProduct } from "@/utils/NORMALIZERS/product
 import { useCartStore, type CartItem } from "@/stores/cart.store";
 import { cart_write_signal, in_cart_write_order } from "@/stores/cart-write-queue";
 import { _LOGGER } from "@/lib/logger";
+import { stored_product } from "@/lib/stored-product";
 
 type ServerLine = { sku: string; quantity: number; is_gratis?: boolean };
 
@@ -106,7 +107,7 @@ async function saved_lines(api: ReturnType<typeof create_api>, saved: ServerLine
     });
     if (error) throw new Error(error.message);
     for (const p of NORM_PRODUCTS_DATA(response?.results ?? [])) {
-      products[p.sku] = { sku: p.sku, name: p.name, url_key: p.url_key, price: p.price, media: p.media };
+      products[p.sku] = stored_product(p);
     }
   }
   return { lines, products };

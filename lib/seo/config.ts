@@ -14,6 +14,8 @@ export { SITE_URL, SITE_NAME };
 export type SEO_CONTEXT = {
   country: string;
   url_key?: string;
+  // Listing page from `?page=`: from 2 on the canonical names it.
+  page?: number;
   // hreflang → address of the page in the other profiles (lib/seo/alternates.ts).
   languages?: Record<string, string>;
 };

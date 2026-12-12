@@ -3,9 +3,11 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // The backend keeps the later of two writes to one cart, and writes sent side by side may arrive in either order.
-// Everything on this device that changes the cart's identity or lines (the sync of the local cart, the merge at
-// login) runs through this queue, one at a time in the order it was asked for, so a write never starts while an
-// earlier one is in flight and never works from what an earlier one has since replaced.
+// Every write of this device to the cart runs through this queue, one at a time in the order it was asked for, so a
+// write never starts while an earlier one is in flight and never works from what an earlier one has since replaced:
+// the sync of the local cart and the merge at login (its identity and lines), the discount codes and gifts
+// (app/_components/order/use-cart-gifts.ts), the checkout's address, shipping and payment choices. Not the order
+// itself: the timeout below would abort a slow order that went through, and the retry would place it twice.
 // A write must not wait for another write of the queue (it would wait for itself).
 // The fetch engine has no timeout of its own, so a request stuck on a dropped connection would hold the queue (and the
 // login waiting behind it) for good: every request of a queued write carries `cart_write_signal()`, which aborts it

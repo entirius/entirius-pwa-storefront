@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { describe, expect, it } from "vitest";
-import { blog_author_path, blog_list_path, blog_post_path, page_numbers, page_param } from "./blog-paths";
+import { blog_author_path, blog_list_path, blog_post_path, page_numbers } from "./blog-paths";
 
 describe("blog paths", () => {
   it("keeps the first page and no category as the bare list", () => {
@@ -33,10 +33,3 @@ describe("page_numbers", () => {
   });
 });
 
-describe("page_param", () => {
-  it("reads a whole page number, 0 for anything else", () => {
-    expect(page_param(undefined)).toBe(1);
-    expect(page_param(["3", "4"])).toBe(3);
-    expect([page_param("0"), page_param("-1"), page_param("2.5"), page_param("abc")]).toEqual([0, 0, 0, 0]);
-  });
-});

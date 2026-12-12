@@ -14,6 +14,7 @@ import { LayoutProvider } from "../layout/context";
 import type { LayoutData } from "../layout/types";
 import type { ProductCardData } from "../product/card";
 import type { ProductPageModel } from "../product/page";
+import type { StoredProduct } from "../product/types";
 import type { ListingHooks, ListingPageModel } from "../catalog/listing";
 import type { CartPageModel } from "../cart/page";
 import type { CartAlertsModel, GiftLineModel, GiftPickerModel, OrderTotalsModel } from "../cart/types";
@@ -54,7 +55,18 @@ export const mock_product: ProductCardData = {
   percent_off: 23,
 };
 
-const wishlist_item = { ...mock_product, price: mock_product.price, description: "", media };
+// The cart's and the wishlist's shape of a mock card (the core's stored_product, lib/stored-product.ts).
+const stored = (product: ProductCardData): StoredProduct => ({
+  sku: product.sku,
+  url_key: product.url_key,
+  parent: product.parent ?? null,
+  name: product.name,
+  price: product.price,
+  media: product.media,
+  product_type: product.product_type,
+  description: product.description ?? "",
+});
+const wishlist_item = { ...stored(mock_product), media };
 
 export const mock_storefront: Storefront = {
   media_src: (src) => src || "/placeholder.svg",
@@ -64,9 +76,10 @@ export const mock_storefront: Storefront = {
   useProductCard: (product) => ({
     sold_out: product.on_stock === false,
     image: product.media[0]?.[0]?.uri ?? "/placeholder.svg",
+    href: product.parent ? `/product/${product.parent.url_key}?variant=${product.sku}` : `/product/${product.url_key}`,
     single_piece: "",
-    quick_add: product.price ? { sku: product.sku, name: product.name, url_key: product.url_key, price: product.price, media: product.media } : null,
-    wishlist_item: { ...wishlist_item, sku: product.sku, name: product.name, url_key: product.url_key },
+    quick_add: product.price ? { ...stored(product), price: product.price } : null,
+    wishlist_item: stored(product),
   }),
   useQuickAdd: () => ({ state: "idle", run: noop }),
   useOmnibus: () => ({ gross: "109.00", currency: "EUR" }),
@@ -192,7 +205,7 @@ export const mock_listing_page: ListingPageModel = {
   error: null,
   products: [mock_product, { ...mock_product, sku: "MOCK-2", url_key: "mock-toy", name: "Mock toy", on_stock: false }],
   filtered: false,
-  pagination: { page: 1, has_prev: false, has_next: true, go: noop, pending: false },
+  pagination: { page: 1, has_prev: false, has_next: true, href: (page: number) => (page > 1 ? `/catalog/example?page=${page}` : "/catalog/example"), go: noop, pending: false },
   list_ref: createRef<HTMLDivElement>(),
   blocks: { notify_similar: null },
 };

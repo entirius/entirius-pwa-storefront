@@ -12,8 +12,24 @@ import app_config from "@/_CONFIG/app.config.json";
 import { build_csp, make_nonce, merge_sources, type CspSources } from "@/lib/csp";
 import { GOOGLE_MAPS, GOOGLE_MAPS_CSP } from "@/lib/delivery-points/config";
 import { DEFAULT_PROFILE } from "@/lib/profile-path";
-import { localized_catalog_key, route_exists } from "@/utils/route-exists";
+import { catalog_page_exists, localized_catalog_key, route_exists } from "@/utils/route-exists";
 
+
+// The channel's keys the browser sends itself (channels.config.json), by cookie. Client-visible by design.
+// - ch_key: x-api-key of the cart and checkout API (a guest-checkout key);
+// - cf_key: X-API-KEY of the enquiry and notify forms; without it the forms are not offered;
+// - nl_key: X-API-KEY of the newsletter subscription; optional, like cf_key;
+// - ag_key: X-API-KEY of the agreements recorded with an order and at signup; without it a guest order still goes
+//   through, but its agreements are not recorded (django-agreements >= 3.0.1);
+// - sa_key: X-API-KEY of the back-in-stock request; without it a sold-out size stays disabled.
+type ChannelKeyField = "API_CHECKOUT_KEY" | "API_CONTACT_FORMS_KEY" | "API_NEWSLETTER_KEY" | "API_AGREEMENTS_KEY" | "API_STOCK_ALERTS_KEY";
+const CHANNEL_KEYS: Record<string, ChannelKeyField> = {
+  ch_key: "API_CHECKOUT_KEY",
+  cf_key: "API_CONTACT_FORMS_KEY",
+  nl_key: "API_NEWSLETTER_KEY",
+  ag_key: "API_AGREEMENTS_KEY",
+  sa_key: "API_STOCK_ALERTS_KEY",
+};
 
 // The attributes of the browser's own cookie writes (API/access/api.client-access.ts).
 const CLIENT_COOKIE = { path: "/", maxAge: 60 * 60 * 24 * 30, secure: true, sameSite: "lax" } as const;
@@ -63,32 +79,16 @@ export default async function proxy(request: NextRequest) {
     for (const [name, value] of Object.entries({ ct, lg, cr, ch })) {
       if (value && request.cookies.get(name)?.value !== value) res.cookies.set(name, value, CLIENT_COOKIE);
     }
+    // The channel's client-visible keys, written like the choices above: only where the request holds another value,
+    // so a response from the previous channel cannot leave the new `ch` with its keys. They are session cookies: a
+    // missing one is written again by the next response.
     if (ch) {
-      // ch_key = the channel's checkout API key (x-api-key for the cart/checkout
-      // API). Non-HttpOnly on purpose: client components read it via document.cookie
-      // to build requests. It is a guest-checkout key, already client-visible by design.
-      const key = (channels as Record<string, { API_CHECKOUT_KEY?: string }>)[ch]
-        ?.API_CHECKOUT_KEY;
-      if (key) res.cookies.set("ch_key", key);
-      // cf_key = the channel's contact-forms key (X-API-KEY of the enquiry and notify forms). Optional:
-      // without it the forms are not offered. Client-visible by design, like the checkout key.
-      const forms_key = (channels as Record<string, { API_CONTACT_FORMS_KEY?: string }>)[ch]
-        ?.API_CONTACT_FORMS_KEY;
-      if (forms_key) res.cookies.set("cf_key", forms_key);
-      // nl_key = the channel's newsletter key (X-API-KEY of the subscription). Optional, like cf_key.
-      const newsletter_key = (channels as Record<string, { API_NEWSLETTER_KEY?: string }>)[ch]
-        ?.API_NEWSLETTER_KEY;
-      if (newsletter_key) res.cookies.set("nl_key", newsletter_key);
-      // ag_key = the channel's agreements key (X-API-KEY of the agreements recorded with an order). Optional: without
-      // it a guest order still goes through, but its agreements are not recorded (django-agreements >= 3.0.1).
-      const agreements_key = (channels as Record<string, { API_AGREEMENTS_KEY?: string }>)[ch]
-        ?.API_AGREEMENTS_KEY;
-      if (agreements_key) res.cookies.set("ag_key", agreements_key);
-      // sa_key = the channel's stock-alerts key (X-API-KEY of the "tell me when it is back" request). Optional:
-      // without it a sold-out size stays disabled and no request is offered.
-      const stock_alerts_key = (channels as Record<string, { API_STOCK_ALERTS_KEY?: string }>)[ch]
-        ?.API_STOCK_ALERTS_KEY;
-      if (stock_alerts_key) res.cookies.set("sa_key", stock_alerts_key);
+      const config = (channels as Record<string, Partial<Record<ChannelKeyField, string>>>)[ch] ?? {};
+      for (const [name, field] of Object.entries(CHANNEL_KEYS)) {
+        const key = config[field];
+        const held = request.cookies.get(name)?.value;
+        if (key && held !== key) res.cookies.set(name, key);
+      }
     }
     // at/rt/uid belong to the session handlers of app/session/ (rt HttpOnly); never re-emit them here. Nor `cid`: the
     // browser owns it (the cart sync and the merge at login set and drop it). A response echoing the value its
@@ -103,12 +103,13 @@ export default async function proxy(request: NextRequest) {
   if (is_document && ch) {
     const rest = pathname.split("/").filter(Boolean).slice(country_from_path ? 1 : 0);
     const ctx = { channel: ch, language: lg, currency: cr, country: ct };
-    if (!(await route_exists(rest, ctx))) {
+    const not_found = () => {
       const url = request.nextUrl.clone();
       const profile = country_from_path ?? DEFAULT_PROFILE;
       url.pathname = `/${profile}/not-found-route`;
       return finish(NextResponse.rewrite(url, { status: 404, request: { headers: request_headers } }));
-    }
+    };
+    if (!(await route_exists(rest, ctx))) return not_found();
 
     // A category written with another language's key (`/pl/catalog/chairs`): to the active language's key.
     // Always 302: the target depends on the visitor's language cookie, and a cached 301 (kurtki -> jackets)
@@ -121,6 +122,9 @@ export default async function proxy(request: NextRequest) {
       url.pathname = parts.join("/");
       return finish(NextResponse.redirect(url, 302));
     }
+
+    // A category page past the last one (`?page=` beyond its products, with its filters): the same 404.
+    if (!(await catalog_page_exists(rest, request.nextUrl.searchParams, ctx))) return not_found();
   }
 
   // A country in the path: its own pages. No country: the `default` profile, whose addresses carry no prefix

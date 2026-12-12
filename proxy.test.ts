@@ -6,7 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import proxy from "./proxy";
 
-vi.mock("@/utils/route-exists", () => ({ route_exists: async () => true, localized_catalog_key: async () => null }));
+const page_exists = vi.hoisted(() => vi.fn<(segments: string[], search: URLSearchParams) => Promise<boolean>>(async () => true));
+vi.mock("@/utils/route-exists", () => ({
+  route_exists: async () => true,
+  localized_catalog_key: async () => null,
+  catalog_page_exists: page_exists,
+}));
 
 const request = (path: string, cookie: string) =>
   new NextRequest(`http://localhost:3100${path}`, { headers: { cookie } });
@@ -26,6 +31,45 @@ describe("proxy", () => {
     const response = await proxy(request("/cart", "cid=cart-1"));
     expect(response.cookies.get("ch")).toBeDefined();
     expect(response.cookies.get("lg")).toBeDefined();
+  });
+
+  it("answers a catalog page past the last one with the not-found route and 404, documents only", async () => {
+    page_exists.mockResolvedValueOnce(false);
+    const response = await proxy(request("/catalog/sets?page=9", ""));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("x-middleware-rewrite")).toContain("/not-found-route");
+    expect(page_exists.mock.lastCall?.[1].get("page")).toBe("9");
+
+    page_exists.mockClear();
+    const rsc = new NextRequest("http://localhost:3100/catalog/sets?page=9", { headers: { rsc: "1" } });
+    expect((await proxy(rsc)).status).toBe(200);
+    expect(page_exists).not.toHaveBeenCalled();
+  });
+
+  describe("the channel's keys (ch_key, cf_key, nl_key, ag_key, sa_key)", () => {
+    it("writes the checkout key a request lacks", async () => {
+      const response = await proxy(request("/cart", ""));
+      expect(response.cookies.get("ch_key")?.value).toBeTruthy();
+    });
+
+    // A response of the previous channel, in flight while the browser moved on, must not leave the new `ch` with its
+    // keys: like `ch`, a key is written only where the request holds another value.
+    it("leaves a key alone when the request holds it", async () => {
+      const first = await proxy(request("/cart", ""));
+      const ch = first.cookies.get("ch")?.value;
+      const key = first.cookies.get("ch_key")?.value;
+      const response = await proxy(request("/cart", `ch=${ch}; ch_key=${key}`));
+      expect(response.cookies.get("ch_key")).toBeUndefined();
+      expect(response.headers.get("set-cookie") ?? "").not.toContain("ch_key=");
+    });
+
+    it("replaces a key of another channel", async () => {
+      const first = await proxy(request("/cart", ""));
+      const ch = first.cookies.get("ch")?.value;
+      const response = await proxy(request("/cart", `ch=${ch}; ch_key=another-channels-key`));
+      expect(response.cookies.get("ch_key")?.value).toBe(first.cookies.get("ch_key")?.value);
+    });
+
   });
 
   describe("the visitor's choices (ct, lg, cr, ch)", () => {

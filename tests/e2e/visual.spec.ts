@@ -12,8 +12,8 @@ import { CATEGORIES, PRODUCTS, catalog_path, product_path } from "./support/data
 //
 // Product photos are masked: they come from the backend media store and decode at
 // their own pace, while what this guards is the brand layer around them (layout,
-// tokens, typography). Prices and names come from the seeded demo dataset; the baselines still
-// show the old Emporium dataset, so record them again on macOS against the demo shop before relying on this spec.
+// tokens, typography). Prices and names come from the seeded demo dataset (Słoik Chwil); after a change of the
+// dataset record the baselines again on macOS: `pnpm test:e2e visual --update-snapshots`.
 
 // Baselines exist only for macOS (`*-chrome-darwin.png`); on any other platform there is nothing to compare with
 // and the first run would only write new files, so the specs are skipped there.
@@ -39,8 +39,8 @@ async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-const shot = (page: Page, name: string) =>
-  expect(page).toHaveScreenshot(name, { ...SHOT, mask: [page.locator("main img")] });
+const shot = (page: Page, name: string, mask = page.locator("main img")) =>
+  expect(page).toHaveScreenshot(name, { ...SHOT, mask: [mask] });
 
 test("home", async ({ page }) => {
   await page.goto("/");
@@ -59,7 +59,9 @@ test("product page", async ({ page }) => {
   await page.goto(product_path(PRODUCTS.simple));
   await expect(page.getByRole("button", { name: "Add to cart" })).toBeEnabled();
   await settle(page);
-  await shot(page, "product.png");
+  // The gallery as a whole: a mask is drawn over an element's box even where its scroller clips it, so the pictures
+  // of the slides after the first would cover the buy column.
+  await shot(page, "product.png", page.locator("[data-gallery]"));
 });
 
 test("cart", async ({ page }) => {

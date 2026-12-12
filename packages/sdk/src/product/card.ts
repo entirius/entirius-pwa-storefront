@@ -3,13 +3,15 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import type { Translate } from "../i18n/translate";
-import type { Price, ProductBadge, ProductMedia, WishlistItem } from "./types";
+import type { Price, ProductBadge, ProductMedia, ProductParent, StoredProduct, WishlistItem } from "./types";
 
 // What a product card shows: a listing, similar products, a CMS rail or the wishlist hand it over.
 export type ProductCardData = {
   sku: string;
   name: string;
   url_key: string;
+  // A variant's configurable: the card opens it with the variant chosen.
+  parent?: ProductParent | null;
   price: Price | null;
   media: ProductMedia;
   on_stock?: boolean;
@@ -19,13 +21,8 @@ export type ProductCardData = {
   percent_off?: string | number | null;
 };
 
-export type QuickAddItem = {
-  sku: string;
-  name: string;
-  url_key: string;
-  price: Price;
-  media: ProductMedia;
-};
+// What the "+" puts in the cart: the stored shape, with a price to pay.
+export type QuickAddItem = StoredProduct & { price: Price };
 
 export type QuickAddState = "idle" | "busy" | "added" | "none";
 
@@ -35,6 +32,8 @@ export type ProductCardState = {
   sold_out: boolean;
   // The first picture's URI (a placeholder when the product has none).
   image: string;
+  // The product page the card links to; "#" when the item has no page to open.
+  href: string;
   // "Last piece" when the real-time stock holds one, else empty.
   single_piece: string;
   // The "+" quick add: the product can go into the cart from the card (the click still asks the stock).

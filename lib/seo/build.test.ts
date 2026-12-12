@@ -15,9 +15,13 @@ import {
   build_blog_post_metadata,
   build_catalog_jsonld,
   build_catalog_metadata,
+  build_cms_page_metadata,
   build_organization_jsonld,
+  build_page_open_graph,
   build_product_jsonld,
   build_product_metadata,
+  cms_page_robots,
+  sitemap_unlisted,
 } from "./build";
 
 // Shapes of products/?include=full and categories/?url_key=; the mapping is the SEO block of _CONFIG/app.config.json.
@@ -83,6 +87,28 @@ describe("catalog SEO", () => {
     expect(build_catalog_metadata({ ...CATEGORY, noindex: false }, CTX).robots).toBeUndefined();
   });
 
+  it("canonical and og:url name the page from the second on", () => {
+    const meta = build_catalog_metadata(CATEGORY, { ...CTX, page: 2 });
+    expect(meta.alternates?.canonical).toBe("/catalog/office-toys?page=2");
+    expect(meta.openGraph?.url).toBe("/catalog/office-toys?page=2");
+    expect(build_catalog_metadata(CATEGORY, { country: "pl", page: 3 }).alternates?.canonical).toBe(
+      "/pl/catalog/office-toys?page=3",
+    );
+  });
+
+  it("hreflang languages only on the first page: a later page names itself alone", () => {
+    const languages = { en: "/catalog/office-toys", "pl-PL": "/pl/catalog/office-toys" };
+    expect(build_catalog_metadata(CATEGORY, { ...CTX, languages }).alternates?.languages).toEqual(languages);
+    expect(build_catalog_metadata(CATEGORY, { ...CTX, page: 1, languages }).alternates?.languages).toEqual(languages);
+    expect(build_catalog_metadata(CATEGORY, { ...CTX, page: 2, languages }).alternates?.languages).toBeUndefined();
+  });
+
+  it.each([undefined, 0, 1])("canonical stays the bare address for page %s", (page) => {
+    const meta = build_catalog_metadata(CATEGORY, { ...CTX, page });
+    expect(meta.alternates?.canonical).toBe("/catalog/office-toys");
+    expect(meta.openGraph?.url).toBe("/catalog/office-toys");
+  });
+
   it("JSON-LD: CollectionPage with description and image, then the breadcrumbs", () => {
     const [page, trail] = build_catalog_jsonld(CATEGORY, CTX);
     expect(page).toMatchObject({
@@ -91,6 +117,17 @@ describe("catalog SEO", () => {
       image: resolve_media_url("/media/category/toys.jpg"),
     });
     expect(trail).toMatchObject({ "@type": "BreadcrumbList" });
+  });
+});
+
+describe("page open graph", () => {
+  it("names the address and keeps the site-wide name, type and images", () => {
+    expect(build_page_open_graph("/o-nas")).toEqual({
+      url: "/o-nas",
+      siteName: SITE_NAME,
+      type: "website",
+      images: DEFAULT_OG_IMAGES,
+    });
   });
 });
 
@@ -226,5 +263,66 @@ describe("organization SEO", () => {
   it("the default share image is the configured file, else the generated one", () => {
     const file = brand_url("OG_IMAGE");
     expect(DEFAULT_OG_IMAGES).toEqual([file ?? "/og-image.png"]);
+  });
+});
+
+describe("SEO fields set in the CMS", () => {
+  const LANGUAGES = { en: "/product/office-chair" };
+  const product = (extra: object) => build_product_metadata({ ...PRODUCT, ...extra }, { ...CTX, languages: LANGUAGES });
+  const category = (extra: object, page?: number) =>
+    build_catalog_metadata({ ...CATEGORY, noindex: false, ...extra }, { ...CTX, languages: LANGUAGES, page });
+
+  it("a product with `noindex` says so; one without the field or with `false` has no robots", () => {
+    expect(product({ noindex: true }).robots).toEqual({ index: false, follow: true });
+    expect(product({ noindex: false }).robots).toBeUndefined();
+    expect(product({}).robots).toBeUndefined();
+  });
+
+  it("a canonical elsewhere replaces the page's own and drops its hreflang", () => {
+    const meta = product({ canonical_url: "https://other.test/chair" });
+    expect(meta.alternates).toEqual({ canonical: "https://other.test/chair", languages: undefined });
+    expect(product({ canonical_url: "/product/chair" }).alternates?.canonical).toBe(`${SITE_URL}/product/chair`);
+  });
+
+  it.each([null, "", "chair", "//other.test/chair", "javascript:alert(1)", "http://", `${SITE_URL}/product/office-chair/#top`])(
+    "a canonical of %j leaves the page naming itself",
+    (canonical_url) => {
+      expect(product({ canonical_url }).alternates).toEqual({ canonical: "/product/office-chair", languages: LANGUAGES });
+    },
+  );
+
+  it("page 2 of a category names itself, whatever canonical the category has", () => {
+    const canonical_url = "https://other.test/toys";
+    expect(category({ canonical_url }).alternates?.canonical).toBe(canonical_url);
+    expect(category({ canonical_url }, 2).alternates?.canonical).toBe("/catalog/office-toys?page=2");
+  });
+
+  it("a product's share image is the CMS one, else its picture", () => {
+    expect(product({ og_image_url: "/media/share.jpg" }).openGraph?.images).toEqual([resolve_media_url("/media/share.jpg")]);
+    expect(product({ og_image_url: null }).openGraph?.images).toEqual([resolve_media_url("/media/chair.png")]);
+  });
+
+  it("the sitemap leaves out what the page gives up: `noindex` or a canonical elsewhere", () => {
+    for (const kind of ["product", "catalog"] as const) {
+      const self = `/${kind}/x`;
+      expect(sitemap_unlisted({}, kind, self)).toBe(false);
+      expect(sitemap_unlisted({ noindex: true }, kind, self)).toBe(true);
+      expect(sitemap_unlisted({ canonical_url: "https://other.test/x" }, kind, self)).toBe(true);
+      expect(sitemap_unlisted({ canonical_url: `${SITE_URL}${self}/` }, kind, self)).toBe(false);
+    }
+  });
+
+  it("a CMS page is hidden only by the switch's own values", () => {
+    expect(cms_page_robots({ index: "No-index", follow: "No-follow" })).toEqual({ noindex: true, nofollow: true });
+    for (const meta of [undefined, {}, { index: "Index", follow: "Follow" }, { index: "" }]) {
+      expect(build_cms_page_metadata(meta, "/about").robots).toBeUndefined();
+    }
+  });
+
+  it("a CMS page shares its own title and picture, the site's picture when it has none", () => {
+    const meta = build_cms_page_metadata({ title: "About", og_title: "About us", og_image: "/media/about.jpg" }, "/about");
+    expect(meta.openGraph).toMatchObject({ url: "/about", title: "About us", images: [resolve_media_url("/media/about.jpg")] });
+    expect(meta.twitter).toMatchObject({ title: "About us", images: [resolve_media_url("/media/about.jpg")] });
+    expect(build_cms_page_metadata({ title: "About", og_image: "" }, "/about").openGraph?.images).toEqual(DEFAULT_OG_IMAGES);
   });
 });

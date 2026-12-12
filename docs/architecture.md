@@ -65,7 +65,8 @@ entirius-pwa-storefront/
 | `API/api.setup.ts` | `create_fetch_engine(access)` — session placeholder resolution, the call's `suffix` segments, query string, auth headers, 401 refresh |
 | `API/api.context.ts` | `create_api(cookie_access)` — maps cookie keys to access methods, returns `{ FETCH_METHOD }` |
 | `proxy.ts` | Middleware: reads `ct` cookie or `cf-ipcountry`, rewrites URL to `/{country}/...`, sets the profile and channel cookies, and the Content-Security-Policy with a per-request nonce (`lib/csp.ts`) |
-| `app/robots.ts`, `app/sitemap.ts` | `/robots.txt` (private flows and filter URLs disallowed, sitemap named by `SITE_URL`) and `/sitemap.xml` (CMS pages, categories, products incl. sold out, the blog with its posts and authors, read from the API at request time; every profile in its own language with hreflang alternates, each address in its canonical form, `/catalog/x` for the `default` profile, pure helpers in `lib/seo/sitemap.ts`). Dotted paths are outside the `proxy.ts` matcher |
+| `app/robots.ts`, `app/sitemap.ts` | `/robots.txt` (private flows and filter URLs disallowed, sitemap named by `SITE_URL`) and `/sitemap.xml` (CMS pages, categories, products incl. sold out, the blog with its posts and authors, read from the API at request time; every profile in its own language with hreflang alternates, each address in its canonical form, `/catalog/x` for the `default` profile, pure helpers in `lib/seo/sitemap.ts`). Left out: CMS pages set to No-index, categories and products with `noindex` or whose canonical names another address (`sitemap_unlisted` in `lib/seo/build.ts`, the pages' `SEO.*_META` mapping); they stay alternates of their other language versions. Dotted paths are outside the `proxy.ts` matcher |
+| `app/[customer_country]/(builder)/[[...slug]]/page.tsx` | CMS pages by route. The head comes from the document's `meta` (`build_cms_page_metadata` in `lib/seo/build.ts`): `title`, `description`; `og_title`, `og_description` (else the title and description), `og_image` (a path on the API host or an absolute URL; blank = the site's share image) for Open Graph and Twitter; `index` "Index" / "No-index" and `follow` "Follow" / "No-follow" for robots (any other value or none = indexable) |
 | `app/og-image.png/route.tsx` | Default share image when `BRAND.OG_IMAGE` is not set: the shop name on the theme background (`lib/share-image.ts` reads the brand tokens), prerendered at build. A route handler, not the `opengraph-image` file convention: a page that sets its own `openGraph` replaces the parent's whole, so `DEFAULT_OG_IMAGES` in `lib/brand.ts` hands the address to every page. The home page carries JSON-LD `Organization` (`SITE_NAME`, `SITE_URL`, `BRAND.LOGO`) |
 | `lib/prefetch_boundary.tsx` | `PrefetchBoundary` — server prefetches TanStack queries, dehydrates, wraps children in `HydrationBoundary` |
 | `lib/auth-client.ts` | Client-side auth flows: login, signup, double-opt-in activation, password reset and change, logout |
@@ -86,7 +87,7 @@ entirius-pwa-storefront/
 proxy.ts (middleware)
   → reads ct cookie / cf-ipcountry header
   → rewrites URL to /{country}/...
-  → sets ct, lg, cr, ch only where it decides another value than the request carried (30 days, like the browser's own writes); sets ch_key, cf_key, nl_key, ag_key, sa_key cookies (at/rt/uid belong to app/session/; `cid` is the browser's alone, never echoed)
+  → sets ct, lg, cr, ch only where it decides another value than the request carried (30 days, like the browser's own writes); sets ch_key, cf_key, nl_key, ag_key, sa_key cookies the same way, only where the request holds another value (at/rt/uid belong to app/session/; `cid` is the browser's alone, never echoed)
   → sets the Content-Security-Policy with a fresh nonce on the request (Next.js puts it on its scripts) and the response
 
 page.tsx (Server Component)
@@ -304,7 +305,11 @@ Two patterns:
 
 - **Server state** — TanStack Query. All API data goes through `useQuery` with co-located query definitions (`api.query.ts`). Server-prefetched via `PrefetchBoundary`, hydrated on client.
 - **Client state** — Zustand:
-  - `stores/cart.store.ts` and `stores/wishlist.store.ts` — persisted to localStorage with flat serialization
+  - `stores/cart.store.ts` and `stores/wishlist.store.ts` — persisted to localStorage with flat serialization. Both keep
+    one shape, `StoredProduct` of the SDK (`sku` the target, the chosen variant or the product; `url_key`; `parent` the
+    configurable of a variant or null; `name`, `price`, `media`, `product_type`, `description`), values as the API sends
+    them; the cart adds `quantity`. `stored_product()` (`lib/stored-product.ts`) builds it for a tile, the product page, the merge
+    at login, the wishlist sync and the gifts.
   - The local cart is the source of truth; the cart page and checkout sync it to the backend (`stores/cart.query.ts`).
     Only a cart created (POST) with the customer's token belongs to the account. On login `merge_cart_on_login()`
     (`stores/cart-login.ts`, in the cart write queue of `stores/cart-write-queue.ts` together with the sync: one write at a
@@ -392,8 +397,10 @@ Real-time stock of all variants is one `stock/` call with repeated `sku`.
   `variant-selection.ts`, page glue in `use-product-variants.ts`.
 - Colour swatches: an axis with `widget_type: "Swatch_Visual"` draws options whose `extension.color_hash` is `#RGB` /
   `#RRGGBB` as swatches (name in `aria-label`); options without a valid hash (patterns) stay text chips.
-- `?variant=<sku>` is set once the choice names a variant and is read on SSR. A variant has no url_key; links to
-  one go to `/product/<parent_url_key>?variant=<sku>` (search rows do this).
+- `?variant=<sku>` is set once the choice names a variant and is read on SSR. Links to a variant go to
+  `/product/<parent url_key>?variant=<sku>`, also where the variant has a page of its own: search rows, product tiles,
+  cart lines and the wishlist (`product_href`, `lib/stored-product.ts`). Lists carry variants as rows of their own
+  (`parent_sku`, `parent_url_key`, normalized to `parent`).
 - The cart gets the variant SKU and the name `Product (option, option)`; the gallery follows the variant when it
   has pictures of its own.
 
@@ -438,6 +445,7 @@ cart" read it.
   (`lib/stock-sort.ts`, applied in `load_catalog`). A tile of an in-stock product with exactly one piece shows message
   `product.single_piece` and `data-single-piece` (empty message = off, no request; `lib/stock-batch.ts` batches the
   tiles' stock lookups of one list into one `stock/` call).
+  Pages 2+ name themselves in canonical (`?page=N`), also when the category has a canonical set in the CMS, and carry no hreflang.
 - CMS buttons of type `catalog` / `product` (and `internal` `/c/…` / `/p/…`) link with the url key of the active
   language (`lib/url-keys.ts`, `load_url_key`, read with the document's data before it renders); any failure keeps
   the key the editor typed.

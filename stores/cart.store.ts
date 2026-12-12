@@ -4,16 +4,11 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { stored_price, type Price } from "@/utils/NORMALIZERS/price.normalizer";
+import type { StoredProduct } from "@entirius/storefront-sdk/product";
+import { stored_price } from "@/utils/NORMALIZERS/price.normalizer";
 
-type CartItem = {
-  sku: string;
-  name: string;
-  url_key: string;
-  price: Price | null;
-  media: { uri: string; width: number; height: number }[][];
-  quantity: number;
-};
+// A cart line in localStorage: the product in the shape the wishlist keeps too (StoredProduct), with its quantity.
+type CartItem = StoredProduct & { quantity: number };
 
 type CartStore = {
   items: Record<string, CartItem>;
