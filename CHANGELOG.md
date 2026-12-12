@@ -12,6 +12,15 @@ All notable changes to this project are documented here. The format follows
   `go()` pushes the same address, so a click to page 1 no longer leaves `?page=1` behind. A theme that ejected
   `catalog/pagination` keeps its `href="#"` links until it uses `href`.
 
+- The SEO fields of the CMS reach the page head and the sitemap. CMS pages: `og_title`, `og_description`, `og_image`,
+  a Twitter card, and robots from the Index / Follow switches (only "No-index" and "No-follow" hide). Categories and
+  products: a canonical set in the CMS, `og_image_url` as a product's share image, `noindex` on products too (categories
+  had it). A page whose canonical is elsewhere drops its hreflang. The sitemap leaves out what is `noindex` or has its
+  canonical elsewhere. Upgrade: a shop adds these entries to `SEO` in its `app.config.json`, otherwise products and
+  categories stay as they were: `PRODUCT_META` `["image", "og_image_url", "absolute_url"]`, `["noindex", "noindex"]`,
+  `["canonical", "canonical_url"]`; `CATALOG_META` `["canonical", "canonical_url"]`. They need entirius-django-matrix
+  5.2.0. The switches of CMS pages work without configuration: before the upgrade, check which pages are set to No-index.
+
 ### Changed
 
 - A route policy's `[header, access_key]` pair sends its value as it is again, for any header: 0.1.0 turned every
