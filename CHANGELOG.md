@@ -31,6 +31,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- zod no longer raises a Content Security Policy issue on the product page, checkout and the login and register
+  modals (Lighthouse Best Practices `inspector-issues`): it no longer probes `new Function("")` while building schemas
+  (`utils/validation/zod.ts` turns on `jitless`). Core code imports `z` from `@/utils/validation/zod`; lint rejects a
+  direct `zod` import.
 - Category pages 2+ name themselves in canonical and `og:url` (`?page=N`); hreflang only on page 1, as on the blog.
 - A category page past the last one answers 404 (proxy.ts asks the products query for that page's first item; cached
   60 s, an API error lets the request through), also with filters and a custom `limit`.
