@@ -14,10 +14,12 @@ import {
 import { LAYOUT_ROUTE_PREFIX } from "@/app/_components/layout-slots/api.query";
 import { PROFILE_VIEWS, view_api, type ProfileView } from "@/lib/seo/alternates";
 import { SITE_URL } from "@/lib/seo/config";
+import { cms_page_robots, sitemap_unlisted } from "@/lib/seo/build";
 import { sitemap_entries, sitemap_path } from "@/lib/seo/sitemap";
 import { profile_path } from "@/lib/profile-path";
 import { BLOG_PATH, blog_author_path, blog_post_path } from "@/lib/blog-paths";
 import { is_app_route } from "@/utils/route-exists";
+import type { CmsPageMeta } from "@/types/cms.types";
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 50;
@@ -55,22 +57,27 @@ async function product_rows(api: Api): Promise<Row[]> {
   return out;
 }
 
-// Routes of the published CMS pages with the languages each is written in; a route an app page took (`blog`) is
-// not a page address.
-async function page_languages(api: Api): Promise<Map<string, Set<string>>> {
+// Routes of the published CMS pages with the languages each is written in, and each [route, language] set to
+// No-index; a route an app page took (`blog`) is not a page address.
+async function page_languages(api: Api) {
   // Static pages and legal pages (terms, privacy policy): both are served at their route.
   const answers = await Promise.all(
     [API_CMS_STATIC_PAGE_ROUTE, API_CMS_LEGAL_PAGE_ROUTE].map((route) =>
-      api.FETCH_METHOD<{ data: { routes?: string[]; language?: string }[] }>(route, { querys: { limit: 50, page: 1 } }),
+      api.FETCH_METHOD<{ data: { routes?: string[]; language?: string; meta?: CmsPageMeta }[] }>(route, {
+        querys: { limit: 50, page: 1 },
+      }),
     ),
   );
   const out = new Map<string, Set<string>>();
+  const noindex: [string, string][] = [];
   for (const page of answers.flatMap(([error, response]) => (error || !response ? [] : response.data))) {
     const route = page.routes?.[0];
     if (!route || route.startsWith(LAYOUT_ROUTE_PREFIX) || is_app_route(route) || !page.language) continue;
-    out.set(route, (out.get(route) ?? new Set()).add(page.language.toLowerCase()));
+    const language = page.language.toLowerCase();
+    out.set(route, (out.get(route) ?? new Set()).add(language));
+    if (cms_page_robots(page.meta).noindex) noindex.push([route, language]);
   }
-  return out;
+  return { languages: out, noindex };
 }
 
 type PostRow = { routes?: string[]; language?: string; authors?: { slug?: string }[]; co_authors?: { slug?: string }[] };
@@ -101,6 +108,15 @@ async function blog_languages(api: Api) {
   return { posts, authors };
 }
 
+// The addresses of the categories and products the profile leaves out (`sitemap_unlisted`). They stay alternates
+// of their other language versions, as the pages declare them.
+const unlisted = (rows: Row[], view: ProfileView, kind: "catalog" | "product") =>
+  rows.flatMap((r) => {
+    const key = r.url_keys?.[view.language];
+    const path = key && sitemap_path(view.profile, kind, key);
+    return path && sitemap_unlisted(r, kind, path) ? [path] : [];
+  });
+
 // Each item (a category by `idx`, a product by `sku`) as its key in the profile's language, if it has one there.
 const keys_by = (rows: Row[], id: "idx" | "sku", language: string) =>
   new Map(rows.flatMap((r) => (r[id] && r.url_keys?.[language] ? [[r[id], r.url_keys[language]] as const] : [])));
@@ -119,6 +135,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         view,
         catalog: keys_by(categories, "idx", view.language),
         product: keys_by(products, "sku", view.language),
+        unlisted: [...unlisted(categories, view, "catalog"), ...unlisted(products, view, "product")],
         ...blog,
       };
     }),
@@ -147,8 +164,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : null,
   ]);
 
+  // Left out of the sitemap, kept as alternates: No-index CMS pages, unlisted categories and products.
+  const hidden = new Set([
+    ...pages.noindex.flatMap(([route, language]) =>
+      PROFILE_VIEWS.filter((view) => view.language === language).map((view) => sitemap_path(view.profile, "page", route)),
+    ),
+    ...views.flatMap((v) => v.unlisted),
+  ]);
+
   return sitemap_entries(SITE_URL, [
-    ...[...pages].map(([route, languages]) =>
+    ...[...pages.languages].map(([route, languages]) =>
       PROFILE_VIEWS.map((view): [ProfileView, string | null] => [
         view,
         languages.has(view.language) ? sitemap_path(view.profile, "page", route) : null,
@@ -159,5 +184,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     blog_list,
     ...blog("posts", blog_post_path),
     ...blog("authors", blog_author_path),
-  ]);
+  ], hidden);
 }
