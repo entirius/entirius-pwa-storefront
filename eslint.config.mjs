@@ -19,6 +19,7 @@ const RAW_COLOR_MESSAGE =
   "Raw color value. Use a semantic token from app/globals.css (e.g. bg-card, text-positive, var(--border)).";
 
 const THEME_VIA_REGISTRY = "Import theme components through @theme/* so a theme's override applies.";
+const ZOD_JITLESS = "Import z from @/utils/validation/zod: it turns off zod's new Function probe, which raises a CSP issue.";
 const NO_CORE_IMPORT = "Packages and themes do not import the core (@/). Take it from @entirius/storefront-sdk or props.";
 const SDK_STANDALONE = "The SDK is the contract: it imports neither the core nor a theme.";
 
@@ -41,6 +42,18 @@ const eslintConfig = defineConfig([
   {
     files: ["**/*.{ts,tsx}"],
     ignores: ["packages/**", "theme/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [{ name: "zod", message: ZOD_JITLESS }],
+          patterns: [{ group: ["@entirius/theme-default", "@entirius/theme-default/*"], message: THEME_VIA_REGISTRY }],
+        },
+      ],
+    },
+  },
+  {
+    files: ["utils/validation/zod.ts"],
     rules: {
       "no-restricted-imports": ["error", { patterns: [{ group: ["@entirius/theme-default", "@entirius/theme-default/*"], message: THEME_VIA_REGISTRY }] }],
     },
