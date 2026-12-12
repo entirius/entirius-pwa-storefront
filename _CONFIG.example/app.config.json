@@ -44,6 +44,7 @@
       ["description", ["meta_description", "short_description", "description"], ["strip_html", "truncate:160"]],
       ["image", "og_image_url", "absolute_url"],
       ["images", ["media", "main_image"], ["media_urls", "take:1"]],
+      ["noindex", "noindex"],
       ["canonical", "canonical_url"],
       ["url_key", "url_key"]
     ],

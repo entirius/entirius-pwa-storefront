@@ -137,12 +137,12 @@ function canonical_elsewhere(self: string | undefined, value: unknown): string |
 }
 
 // Whether the sitemap leaves out a category or product row at `self` (its address in a profile): read through the
-// same SEO.CATALOG_META / SEO.PRODUCT_META mapping as its page, so both agree. A category with `noindex`, or either
-// with a canonical elsewhere; a product page has no robots switch. Quiet: most rows carry neither field.
+// same SEO.CATALOG_META / SEO.PRODUCT_META mapping as its page, so both agree: one with `noindex` or with a canonical
+// elsewhere. Quiet: most rows carry neither field.
 export function sitemap_unlisted(raw: unknown, kind: "catalog" | "product", self: string): boolean {
-  const catalog = kind === "catalog";
-  const bag = resolve(raw, SEO_FIELDS[catalog ? "CATALOG_META" : "PRODUCT_META"], ["noindex", "canonical"], false);
-  return (catalog && !!bag.noindex) || !!canonical_elsewhere(self, bag.canonical);
+  const fields = SEO_FIELDS[kind === "catalog" ? "CATALOG_META" : "PRODUCT_META"];
+  const bag = resolve(raw, fields, ["noindex", "canonical"], false);
+  return !!bag.noindex || !!canonical_elsewhere(self, bag.canonical);
 }
 
 // ------------------------------------------------------------
@@ -163,6 +163,7 @@ export function build_product_metadata(
   return {
     title: bag.title,
     description: bag.description,
+    robots: robots(bag),
     alternates: canonical ? { canonical, languages: elsewhere ? undefined : ctx.languages } : undefined,
     openGraph: {
       title: bag.title,

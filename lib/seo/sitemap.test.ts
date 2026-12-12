@@ -49,4 +49,11 @@ describe("sitemap_entries", () => {
       { url: "https://shop.test/about" },
     ]);
   });
+
+  it("leaves out a hidden address and keeps it as an alternate of the others", () => {
+    const toys: [ProfileView, string | null][] = [[EN, "/catalog/toys"], [PL, "/pl/catalog/zabawki"]];
+    const entries = sitemap_entries("https://shop.test", [toys], new Set(["/catalog/toys"]));
+    expect(entries.map((e) => e.url)).toEqual(["https://shop.test/pl/catalog/zabawki"]);
+    expect(entries[0].alternates?.languages).toMatchObject({ en: "https://shop.test/catalog/toys" });
+  });
 });
