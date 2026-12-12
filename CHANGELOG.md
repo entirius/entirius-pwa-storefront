@@ -46,6 +46,9 @@ All notable changes to this project are documented here. The format follows
 - proxy.ts writes the channel's keys (`ch_key`, `cf_key`, `nl_key`, `ag_key`, `sa_key`) like `ch`: only where the
   request holds another value. Since 0.1.0 `ch` was written only on a change but the keys on every response, so a
   response of the previous channel could leave the new channel with the old keys.
+- The desktop megamenu panel no longer shows its own scrollbar when the system draws classic ones: the panel was 1 px
+  shorter inside than its content (its bottom border took the pixel). A menu taller than the screen still scrolls
+  inside the panel.
 
 ## [0.1.0] - 2026-11-29
 

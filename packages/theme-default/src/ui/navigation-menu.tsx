@@ -129,16 +129,16 @@ function NavigationMenuViewport({
   className,
   ...props
 }: React.ComponentProps<typeof NavigationMenuPrimitive.Viewport>) {
+  // A long menu scrolls inside the panel; the page under it stays put.
   return (
     <div
-      className="fixed inset-x-0 top-[var(--nav-panel-top,4rem)] isolate z-50 flex justify-center"
+      className="fixed inset-x-0 top-[var(--nav-panel-top,4rem)] isolate z-50 flex max-h-[calc(100dvh-var(--nav-panel-top,4rem))] flex-col items-center"
     >
       <NavigationMenuPrimitive.Viewport
         ref={placeUnderHeader}
         data-slot="navigation-menu-viewport"
         className={cn(
-          // A long menu scrolls inside the panel; the page under it stays put.
-          "origin-top bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-90 relative h-[var(--radix-navigation-menu-viewport-height)] max-h-[calc(100dvh-var(--nav-panel-top,4rem))] w-full overflow-x-hidden overflow-y-auto overscroll-contain border-x-0 border-b shadow",
+          "origin-top bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-90 relative box-content h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-x-hidden overflow-y-auto overscroll-contain border-x-0 border-b shadow",
           className
         )}
         {...props}
