@@ -16,6 +16,7 @@ import { get_i18n } from "@/lib/i18n/i18n.server";
 import { ListingPage } from "@theme/catalog/listing-page";
 import { ListingPageRuntime } from "./_components/listing-runtime.client";
 import { category_trail } from "@/lib/breadcrumbs";
+import { local_links } from "@/lib/cms/rich-links";
 
 interface Props {
   params: Promise<{
@@ -92,7 +93,7 @@ export default async function CatalogPage({ params, searchParams }: Props) {
   const header = category ? {
     title: category.name ?? "",
     trail: category_trail(category.breadcrumbs),
-    description_html: category.description || null,
+    description_html: category.description ? local_links(category.description, customer_country) : null,
     description_long: (category.description ?? "").replace(/<[^>]*>/g, "").length > LONG_DESCRIPTION,
     subcategories,
   } : null;

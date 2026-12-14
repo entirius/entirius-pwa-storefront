@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { resolve_media_url } from "@/utils/media-url";
 import type { BlogPost } from "@/utils/NORMALIZERS/blog-post.normalizer";
 import { DEFAULT_OG_IMAGES, brand_url } from "@/lib/brand";
@@ -24,7 +24,16 @@ import {
   sitemap_unlisted,
 } from "./build";
 
-// Shapes of products/?include=full and categories/?url_key=; the mapping is the SEO block of _CONFIG/app.config.json.
+// The fixtures below are written against the SEO mapping of _CONFIG.example: a shop's own _CONFIG (one from an older
+// release, or a mapping of its own) must not turn these tests red. The rest of the shop's config stays as it is, and
+// only the named `SEO` export changes: lib/seo/config.ts is the one reader of the mapping.
+vi.mock("@/_CONFIG/app.config.json", async (importOriginal) => {
+  const shop = await importOriginal<typeof import("@/_CONFIG/app.config.json")>();
+  const { SEO } = await import("@/_CONFIG.example/app.config.json");
+  return { ...shop, SEO };
+});
+
+// Shapes of products/?include=full and categories/?url_key=, read through that mapping.
 const PRODUCT = {
   name: "Office Chair",
   sku: "CH-1",

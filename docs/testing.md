@@ -2,7 +2,7 @@
 
 Two layers:
 
-- **Unit — Vitest** (`vitest.config.mts`): `pnpm test`. Pure logic (normalizers, query helpers, link resolution), `*.test.ts` next to the file it tests, no network. Runs in CI as the `test` job.
+- **Unit — Vitest** (`vitest.config.mts`): `pnpm test`. Pure logic (normalizers, query helpers, link resolution), `*.test.ts` next to the file it tests, no network. Runs in CI as the `test` job. CI tests on a copy of `_CONFIG.example`, a developer on their shop's `_CONFIG`: a test whose fixtures depend on a mapping the shop sets mocks that part with the example's, as `lib/seo/build.test.ts` does with `SEO`.
 - **E2E — Playwright** (`playwright.config.ts`, specs in `tests/e2e/`): `pnpm test:e2e`. Needs the live backend, so it runs locally, not in CI yet.
 
 ```bash

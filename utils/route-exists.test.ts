@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import channels from "@/_CONFIG/channels.config.json";
 import {
+  blog_page_exists,
   catalog_page_exists,
   clear_route_cache,
   is_app_route,
@@ -230,6 +231,119 @@ describe("catalog_page_exists", () => {
     await catalog_page_exists(["catalog", "sets"], search("page=5&r_price=0&r_price=50"), CTX);
     await catalog_page_exists(["catalog", "sets"], search("page=5"), { ...CTX, language: "pl" });
     expect(product_calls(fetch)).toHaveLength(3);
+  });
+});
+
+describe("blog_page_exists", () => {
+  beforeEach(() => clear_route_cache());
+  afterEach(() => vi.unstubAllGlobals());
+
+  // contentdb's blog-post list: `posts` on the asked page, or its 404 for a page past the last one.
+  const posts = (rows: unknown[], status = 200) =>
+    vi.fn<(url: string | URL) => Promise<Response>>(async () =>
+      status === 200
+        ? Response.json({ data: rows, pagination: { page: 1, limit: 1, pages: rows.length, records: rows.length } })
+        : Response.json({ meta: { status_code: status }, data: { detail: "Not found." } }, { status }),
+    );
+  const urls = (fetch: ReturnType<typeof posts>) => fetch.mock.calls.map(([url]) => new URL(String(url)));
+  const search = (query: string) => new URLSearchParams(query);
+
+  it("answers false for a page of the list past the last one: the page's query for its first post alone", async () => {
+    const fetch = posts([], 404);
+    vi.stubGlobal("fetch", fetch);
+    expect(await blog_page_exists(["blog"], search("page=5&category_url_key=%20tech%20&category_url_key=x&utm=y"), CTX)).toBe(
+      false,
+    );
+    const [url] = urls(fetch);
+    expect(url.pathname).toBe("/api/contentdb/v1/published/blog-post/");
+    expect(url.searchParams.get("channel")).toBe(CHANNEL);
+    expect(url.searchParams.get("language")).toBe("en");
+    expect(url.searchParams.get("page")).toBe("37"); // (5 - 1) * 9 + 1
+    expect(url.searchParams.get("limit")).toBe("1");
+    expect(url.searchParams.get("category_url_key")).toBe("tech");
+    expect(url.searchParams.has("author")).toBe(false);
+    expect(url.searchParams.has("utm")).toBe(false);
+  });
+
+  it("asks an author's page with the author's slug, decoded once, and no category", async () => {
+    const fetch = posts([], 404);
+    vi.stubGlobal("fetch", fetch);
+    expect(await blog_page_exists(["blog", "authors", "anna-%C5%BC"], search("page=2&category_url_key=tech"), CTX)).toBe(
+      false,
+    );
+    const [url] = urls(fetch);
+    expect(url.searchParams.get("author")).toBe("anna-ż");
+    expect(url.searchParams.get("page")).toBe("10"); // (2 - 1) * 9 + 1
+    expect(url.searchParams.has("category_url_key")).toBe(false);
+  });
+
+  it("answers true for a page with a post", async () => {
+    vi.stubGlobal("fetch", posts([{ uid: "a" }]));
+    expect(await blog_page_exists(["blog"], search("page=2"), CTX)).toBe(true);
+    expect(await blog_page_exists(["blog", "authors", "anna"], search("page=2"), CTX)).toBe(true);
+  });
+
+  it("reads the language as the page does: lower case, a language without messages as the default", async () => {
+    const fetch = posts([{ uid: "a" }]);
+    vi.stubGlobal("fetch", fetch);
+    await blog_page_exists(["blog"], search("page=2"), { ...CTX, language: "PL" });
+    await blog_page_exists(["blog"], search("page=3"), { ...CTX, language: "xx" });
+    await blog_page_exists(["blog"], search("page=4"), { ...CTX, language: null });
+    expect(urls(fetch).map((url) => url.searchParams.get("language"))).toEqual(["pl", "en", "en"]);
+  });
+
+  it("answers false without asking for a page number the page cannot read", async () => {
+    const fetch = posts([]);
+    vi.stubGlobal("fetch", fetch);
+    for (const query of ["page=abc", "page=0", "page=-1", "page=2.5"]) {
+      expect(await blog_page_exists(["blog"], search(query), CTX), query).toBe(false);
+      expect(await blog_page_exists(["blog", "authors", "anna"], search(query), CTX), query).toBe(false);
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("does not ask for the first page, nor for other addresses", async () => {
+    const fetch = posts([], 404);
+    vi.stubGlobal("fetch", fetch);
+    for (const query of ["", "page=1", "page="]) {
+      expect(await blog_page_exists(["blog"], search(query), CTX), query).toBe(true);
+    }
+    for (const segments of [["blog", "a-post"], ["blog", "authors"], ["blog", "authors", "anna", "x"], ["catalog", "sets"], []]) {
+      expect(await blog_page_exists(segments, search("page=9"), CTX), segments.join("/")).toBe(true);
+    }
+    expect(await blog_page_exists(["blog", "authors", "%E0%A4%A"], search("page=9"), CTX)).toBe(true);
+    expect(await blog_page_exists(["blog"], search("page=9"), { ...CTX, channel: "not-a-channel" })).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("counts API trouble as existing: only a 404 or an empty list is a missing page", async () => {
+    for (const status of [400, 500, 503]) {
+      clear_route_cache();
+      vi.stubGlobal("fetch", posts([], status));
+      expect(await blog_page_exists(["blog"], search("page=3"), CTX), String(status)).toBe(true);
+    }
+    clear_route_cache();
+    vi.stubGlobal("fetch", posts([]));
+    expect(await blog_page_exists(["blog"], search("page=3"), CTX)).toBe(false);
+    clear_route_cache();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ results: [] })));
+    expect(await blog_page_exists(["blog"], search("page=3"), CTX)).toBe(true);
+    clear_route_cache();
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new DOMException("timeout", "TimeoutError"))));
+    expect(await blog_page_exists(["blog"], search("page=3"), CTX)).toBe(true);
+  });
+
+  it("caches the answer per page, category, author and language", async () => {
+    const fetch = posts([], 404);
+    vi.stubGlobal("fetch", fetch);
+    await blog_page_exists(["blog"], search("page=5"), CTX);
+    await blog_page_exists(["blog"], search("page=5"), CTX);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await blog_page_exists(["blog"], search("page=5&category_url_key=tech"), CTX);
+    await blog_page_exists(["blog", "authors", "anna"], search("page=5"), CTX);
+    await blog_page_exists(["blog"], search("page=5"), { ...CTX, language: "pl" });
+    await blog_page_exists(["blog"], search("page=6"), CTX);
+    expect(fetch).toHaveBeenCalledTimes(5);
   });
 });
 

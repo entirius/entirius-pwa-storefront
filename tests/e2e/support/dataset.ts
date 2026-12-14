@@ -288,6 +288,8 @@ export const CMS = {
     { path: "/contact", heading: "Contact the Jar of Moments workshop", text: "Write to us" },
     { path: "/shipping", heading: "Jar delivery. Methods and costs", text: "Delivery in Poland" },
   ],
+  // A link written into the text of the terms (a legal page): `<a href="/shipping">Delivery</a>`, "Dostawa" in Polish.
+  text_link: { page: "/terms", href: "/shipping", name: "Delivery", heading: "Jar delivery. Methods and costs" },
   home: {
     hero: HOME.hero,
     // The button of the first banner: written as `/product/SC-ZIM-001` in the document.

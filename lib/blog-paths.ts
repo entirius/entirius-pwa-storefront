@@ -7,6 +7,10 @@
 
 export const BLOG_PATH = "/blog";
 
+// Posts on a page of the list or of an author: three rows of the three-column grid. proxy.ts reads it too
+// (utils/route-exists.ts), so this module stays pure.
+export const BLOG_PAGE_SIZE = 9;
+
 export function blog_list_path({ category, page }: { category?: string | null; page?: number } = {}): string {
   const query = new URLSearchParams();
   if (category) query.set("category_url_key", category);

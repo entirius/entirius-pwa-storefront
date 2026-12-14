@@ -12,7 +12,7 @@ import app_config from "@/_CONFIG/app.config.json";
 import { build_csp, make_nonce, merge_sources, type CspSources } from "@/lib/csp";
 import { GOOGLE_MAPS, GOOGLE_MAPS_CSP } from "@/lib/delivery-points/config";
 import { DEFAULT_PROFILE } from "@/lib/profile-path";
-import { catalog_page_exists, localized_catalog_key, route_exists } from "@/utils/route-exists";
+import { blog_page_exists, catalog_page_exists, localized_catalog_key, route_exists } from "@/utils/route-exists";
 
 
 // The channel's keys the browser sends itself (channels.config.json), by cookie. Client-visible by design.
@@ -125,6 +125,8 @@ export default async function proxy(request: NextRequest) {
 
     // A category page past the last one (`?page=` beyond its products, with its filters): the same 404.
     if (!(await catalog_page_exists(rest, request.nextUrl.searchParams, ctx))) return not_found();
+    // The blog's list or an author's posts past the last page, or a page number that is none (`?page=abc`): the same.
+    if (!(await blog_page_exists(rest, request.nextUrl.searchParams, ctx))) return not_found();
   }
 
   // A country in the path: its own pages. No country: the `default` profile, whose addresses carry no prefix
