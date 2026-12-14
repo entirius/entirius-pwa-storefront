@@ -7,10 +7,14 @@ import { NextRequest } from "next/server";
 import proxy from "./proxy";
 
 const page_exists = vi.hoisted(() => vi.fn<(segments: string[], search: URLSearchParams) => Promise<boolean>>(async () => true));
+const blog_page_exists = vi.hoisted(() =>
+  vi.fn<(segments: string[], search: URLSearchParams) => Promise<boolean>>(async () => true),
+);
 vi.mock("@/utils/route-exists", () => ({
   route_exists: async () => true,
   localized_catalog_key: async () => null,
   catalog_page_exists: page_exists,
+  blog_page_exists: blog_page_exists,
 }));
 
 const request = (path: string, cookie: string) =>
@@ -44,6 +48,20 @@ describe("proxy", () => {
     const rsc = new NextRequest("http://localhost:3100/catalog/sets?page=9", { headers: { rsc: "1" } });
     expect((await proxy(rsc)).status).toBe(200);
     expect(page_exists).not.toHaveBeenCalled();
+  });
+
+  it("answers a blog page past the last one with the not-found route and 404, documents only", async () => {
+    blog_page_exists.mockResolvedValueOnce(false);
+    const response = await proxy(request("/pl/blog?page=5", ""));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("x-middleware-rewrite")).toContain("/pl/not-found-route");
+    expect(blog_page_exists.mock.lastCall?.[0]).toEqual(["blog"]);
+    expect(blog_page_exists.mock.lastCall?.[1].get("page")).toBe("5");
+
+    blog_page_exists.mockClear();
+    const rsc = new NextRequest("http://localhost:3100/blog?page=5", { headers: { rsc: "1" } });
+    expect((await proxy(rsc)).status).toBe(200);
+    expect(blog_page_exists).not.toHaveBeenCalled();
   });
 
   describe("the channel's keys (ch_key, cf_key, nl_key, ag_key, sa_key)", () => {

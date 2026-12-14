@@ -14,6 +14,8 @@ import {
   API_PRODUCTS_ROUTE,
 } from "@/API/api.routes";
 import { LAYOUT_ROUTE_PREFIX } from "@/app/_components/layout-slots/api.query";
+import { BLOG_PAGE_SIZE } from "@/lib/blog-paths";
+import { resolve_language } from "@/lib/i18n/catalogues";
 import { CATALOG_PAGE_SIZE, listing_filters, page_param, stable_key } from "@/lib/list-params";
 import { LANGUAGES } from "@/lib/languages";
 import { with_stock_first } from "@/lib/stock-sort";
@@ -239,6 +241,54 @@ export async function catalog_page_exists(
   const api = create_api(make_static_access(ctx));
   const run = async () => ({ exists: await has_product(api, with_stock_first(options)) });
   return (await remembered(cache_key, run)).exists;
+}
+
+// Whether a page of blog posts has any. contentdb answers a page past the last one with 404 (and the first page of
+// none with an empty list); any other error, a timeout or an unexpected answer leaves the page to decide.
+async function has_post(api: Api, querys: Record<string, string>): Promise<boolean> {
+  try {
+    const [error, body] = await api.FETCH_METHOD<{ data?: unknown }>(API_CMS_BLOG_POST_ROUTE, {
+      querys,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (error) return error.status !== 404;
+    return !Array.isArray(body?.data) || body.data.length > 0;
+  } catch {
+    return true;
+  }
+}
+
+// For the blog's list (`/blog`, a category tab) or an author's page with `?page=`: whether that page has a post. A
+// page number the page cannot read (`?page=abc`, `?page=0`) is missing without asking; from page 2 on, the page's own
+// query (blog/api.query.ts: the page language as get_i18n resolves it, the tab's category, the author) is asked for
+// the page's first post alone (`limit=1`, its position as the page number). Whether the author exists is
+// route_exists's answer.
+export async function blog_page_exists(
+  segments: string[],
+  search: URLSearchParams,
+  ctx: RouteContext,
+): Promise<boolean> {
+  const [first, second, third, ...more] = segments.map(decode);
+  const list = first === "blog" && second === undefined;
+  const author = first === "blog" && second === "authors" && !!third && more.length === 0;
+  if (!list && !author) return true;
+  const page = page_param(search.get("page") ?? undefined);
+  if (page === 0) return false;
+  if (page < 2 || !CHANNELS.has(ctx.channel)) return true;
+
+  const language = resolve_language(ctx.language);
+  // As the page reads it: the first value, trimmed; empty = every category.
+  const category = list ? (search.get("category_url_key") ?? "").trim() : "";
+  const querys = {
+    language,
+    page: String((page - 1) * BLOG_PAGE_SIZE + 1),
+    limit: "1",
+    ...(category && { category_url_key: category }),
+    ...(author && third && { author: third }),
+  };
+  const cache_key = `${ctx.channel}|blog-page|${stable_key(querys)}`;
+  const api = create_api(make_static_access(ctx));
+  return (await remembered(cache_key, async () => ({ exists: await has_post(api, querys) }))).exists;
 }
 
 // Test hook: the cache is module state.

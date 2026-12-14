@@ -379,8 +379,9 @@ addresses in `lib/blog-paths.ts`):
   pages), `FAQPage`, `BreadcrumbList`; the list a `Blog`; an author a `ProfilePage`. A category tab and a later page
   name themselves as canonical; an empty list is `noindex`. The sitemap lists `/blog`, posts and authors per profile
   whose channel publishes posts in its language. `utils/route-exists.ts` answers 404 for an unknown post or author
-  (contentdb answers 400 to an unknown route, 404 to an author without published posts); a page past the last one
-  renders not-found.
+  (contentdb answers 400 to an unknown route, 404 to an author without published posts), and for a page of the list
+  or of an author past the last one or not a page number (`blog_page_exists`; contentdb answers 404 past the last
+  page); the page renders not-found as well, for an address the proxy let through.
 - Categories: `category/?language=` matches the upper-case ISO code only.
 - The list has no `loading.tsx` (the post and the author pages do): Next shows a loading fallback on every change of
   the query, which would blank the list and drop the reader at the top. A tab keeps the scroll (`scroll={false}`)

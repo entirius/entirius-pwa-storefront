@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format follows
   HTML through the SDK's `RichText` (`data-rich-text`).
 - The links in the agreements' wording (the register form, checkout's review step) open the document of the visitor's
   country profile (`/pl/privacy` instead of `/privacy`), still in a new tab.
+- A page of the blog's list or of an author past the last one (`/blog?page=5`), or a `?page=` that is no page number,
+  answers 404 like a category's, not 200 with "Page not found" and `noindex`.
 
 ## [0.2.0] - 2026-12-12
 
