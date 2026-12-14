@@ -52,9 +52,9 @@ describe("proxy", () => {
 
   it("answers a blog page past the last one with the not-found route and 404, documents only", async () => {
     blog_page_exists.mockResolvedValueOnce(false);
-    const response = await proxy(request("/pl/blog?page=5", ""));
+    const response = await proxy(request("/blog?page=5", ""));
     expect(response.status).toBe(404);
-    expect(response.headers.get("x-middleware-rewrite")).toContain("/pl/not-found-route");
+    expect(response.headers.get("x-middleware-rewrite")).toContain("/not-found-route");
     expect(blog_page_exists.mock.lastCall?.[0]).toEqual(["blog"]);
     expect(blog_page_exists.mock.lastCall?.[1].get("page")).toBe("5");
 
