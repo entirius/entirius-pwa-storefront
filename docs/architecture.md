@@ -449,6 +449,16 @@ cart" read it.
 - CMS buttons of type `catalog` / `product` (and `internal` `/c/…` / `/p/…`) link with the url key of the active
   language (`lib/url-keys.ts`, `load_url_key`, read with the document's data before it renders); any failure keeps
   the key the editor typed.
+- Links inside rich text (a CMS document's text fields, a category's description, a product's description and
+  stories) are plain HTML. The core makes a shop path local before the theme gets it (`local_links` in
+  `lib/cms/rich-links.ts`, called in `CmsDocument`, the catalog page and `ProductPageRuntime`): the editor's
+  convention as the route (`/p/…`, `/c/…`, as a button reads it), the visitor's profile prefix (a prefix typed in the
+  CMS is replaced; `CmsDocument` reads the profile from `ct`, as a layout slot has no route params), no `target`
+  and no `nofollow` (the CMS editor puts `target="_blank" rel="noopener noreferrer nofollow"` on every link). Any
+  other link stays as written: another site, `mailto:`, `#…`, a relative path, a full address on the shop's own
+  domain. One click listener in `StorefrontRuntime` (`lib/storefront/rich-text-links.ts`) takes a plain click on a
+  shop link inside `[data-rich-text]` through the client router, so it opens without a page load; a modifier key,
+  another button, a `target`, a `download`, another origin or a fragment of the same page is left to the browser.
 
 ## Contact forms
 

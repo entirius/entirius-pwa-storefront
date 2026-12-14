@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- A link in rich text (CMS content, a category's or a product's description) opens a page of the shop like a CMS
+  button: without a page load, under the visitor's country profile (`/shipping` on `/pl/terms` led to the default
+  profile), with the editor's `/p/…` and `/c/…` read as routes, and without the `target` and `nofollow` the CMS
+  editor puts on every link. Links to other sites stay as written. A theme keeps this as long as it renders backend
+  HTML through the SDK's `RichText` (`data-rich-text`).
+
 ## [0.2.0] - 2026-12-12
 
 Upgrade from 0.1.0, for a shop or a theme that changed the parts named here:

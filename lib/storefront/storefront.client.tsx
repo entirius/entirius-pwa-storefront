@@ -18,6 +18,7 @@ import { useMenuBranch, usePrefetchMenuBranch } from "@/lib/layout/use-menu";
 import { useNotices } from "@/lib/layout/use-notices";
 import { useMoveToCart, useWishlistSheet } from "@/lib/layout/use-wishlist-sheet";
 import { media_src } from "./media-src";
+import { useRichTextLinks } from "./rich-text-links";
 import { useOmnibus } from "./use-omnibus";
 import { useProductCard } from "./use-product-card";
 import { useWishlist } from "./use-wishlist";
@@ -55,5 +56,6 @@ const STOREFRONT: Storefront = {
 };
 
 export function StorefrontRuntime({ children }: { children: ReactNode }) {
+  useRichTextLinks();
   return <StorefrontProvider value={STOREFRONT}>{children}</StorefrontProvider>;
 }
