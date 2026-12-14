@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
   profile), with the editor's `/p/…` and `/c/…` read as routes, and without the `target` and `nofollow` the CMS
   editor puts on every link. Links to other sites stay as written. A theme keeps this as long as it renders backend
   HTML through the SDK's `RichText` (`data-rich-text`).
+- The links in the agreements' wording (the register form, checkout's review step) open the document of the visitor's
+  country profile (`/pl/privacy` instead of `/privacy`), still in a new tab.
 
 ## [0.2.0] - 2026-12-12
 

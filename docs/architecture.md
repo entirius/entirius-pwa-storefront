@@ -551,8 +551,8 @@ The register form (`components/register-form.client.tsx`, view `@theme/forms/reg
 meant for the `registration` context (`definitions/for-user/?context=registration`, prefetched by the root layout):
 the `mandatory` ones as required boxes, the email `marketing` one as an optional box when the channel has a
 newsletter key; the text is the definition's HTML summary. The core draws the boxes: `AgreementFields`
-(`components/agreement-fields.client.tsx`, theme primitives `CheckboxField`, `RichText` for the summary, links in a new
-tab) is handed to the view as `consents` in the `RegisterFormModel`, and the theme's register form places it with
+(`components/agreement-fields.client.tsx`, theme primitives `CheckboxField`, `RichText` for the summary, its shop links
+under the visitor's profile through `local_links` and in a new tab) is handed to the view as `consents` in the `RegisterFormModel`, and the theme's register form places it with
 `{consents}`. It knows nothing of slugs, field names or required flags. Without a mandatory definition (or an answer)
 the same component draws the shop's own pair of boxes (`auth.accept_terms`, `auth.consent_data`) and the newsletter
 box. The review step shares only `AgreementSummary` (one agreement's wording) from that file: it keeps its choice in
