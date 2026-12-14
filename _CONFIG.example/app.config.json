@@ -17,6 +17,11 @@
     "BACKGROUND_COLOR": null,
     "SHORT_NAME": null
   },
+  "JSON_LD": {
+    "WEBSITE": false,
+    "ALTERNATE_NAMES": [],
+    "SAME_AS": []
+  },
   "CHECKOUT": {
     "TERMS_ROUTE": null,
     "PRIVACY_ROUTE": null

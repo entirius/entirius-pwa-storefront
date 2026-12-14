@@ -4,7 +4,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import app_config from "../../_CONFIG/app.config.json";
-import { CATEGORIES, PRODUCTS, catalog_path, product_path } from "./support/dataset";
+import { CATEGORIES, CMS, PRODUCTS, catalog_path, product_path } from "./support/dataset";
 
 // Product and category heads carry the fields of the transform layer (lib/seo/transforms.ts): a plain-text
 // description, the product's own share picture, and Offer availability in JSON-LD.
@@ -58,4 +58,18 @@ test("the home page, and only the home page, names the shop as an Organization",
 
   await page.goto(catalog_path(CATEGORIES.listing));
   expect(await json_ld(page, "Organization")).toBeUndefined();
+});
+
+test("the home page, and only the home page, names the site as a WebSite with JSON_LD.WEBSITE on", async ({ page }) => {
+  const enabled = (app_config as { JSON_LD?: { WEBSITE?: unknown } | null }).JSON_LD?.WEBSITE === true;
+  await page.goto("/");
+  const website = await json_ld(page, "WebSite");
+  if (enabled) expect(website).toMatchObject({ name: app_config.SITE_NAME, url: `${app_config.SITE_URL}/` });
+  else expect(website).toBeUndefined();
+
+  // A CMS page has the same route file as the home page, a category has its own.
+  for (const path of [...CMS.pages.map((p) => p.path).filter((p) => p !== "/"), catalog_path(CATEGORIES.listing)]) {
+    await page.goto(path);
+    expect(await json_ld(page, "WebSite")).toBeUndefined();
+  }
 });

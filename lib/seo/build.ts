@@ -8,10 +8,14 @@ import { _LOGGER } from "@/lib/logger";
 import { DEFAULT_OG_IMAGES, brand_url } from "@/lib/brand";
 import {
   SEO_FIELDS,
+  JSON_LD_SETTINGS,
   get_path,
+  https_urls,
+  text_list,
   SITE_NAME,
   SITE_URL,
   type SeoField,
+  type JsonLdSettings,
   type SEO_CONTEXT,
 } from "./config";
 import { apply_transform, plain_text } from "./transforms";
@@ -541,14 +545,31 @@ export function build_blog_author_jsonld(
 
 // ------------------------------------------------------------
 // Home — JSON-LD Organization of the shop: name, address and logo, all from the config (BRAND.LOGO optional).
+// `JSON_LD.ALTERNATE_NAMES` and `JSON_LD.SAME_AS` add `alternateName` and `sameAs` when they hold a valid entry.
 // ------------------------------------------------------------
-export function build_organization_jsonld(): JsonLdNode {
+export function build_organization_jsonld(settings: JsonLdSettings = JSON_LD_SETTINGS): JsonLdNode {
   return prune({
     "@context": "https://schema.org",
     "@type": "Organization",
     name: SITE_NAME,
+    alternateName: text_list(settings.ALTERNATE_NAMES, SITE_NAME),
     url: site_url("/"),
     logo: site_url(brand_url("LOGO")),
+    sameAs: https_urls(settings.SAME_AS),
+  });
+}
+
+// ------------------------------------------------------------
+// Home — JSON-LD WebSite (the name search engines show for the site). Opt-in: only `JSON_LD.WEBSITE: true`.
+// ------------------------------------------------------------
+export function build_website_jsonld(settings: JsonLdSettings = JSON_LD_SETTINGS): JsonLdNode | undefined {
+  if (settings.WEBSITE !== true) return undefined;
+  return prune({
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    alternateName: text_list(settings.ALTERNATE_NAMES, SITE_NAME),
+    url: site_url("/"),
   });
 }
 

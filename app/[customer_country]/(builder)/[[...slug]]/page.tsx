@@ -17,7 +17,7 @@ import { page_alternates } from "@/lib/seo/alternates";
 import type { CmsPage } from "@/types/cms.types";
 import { profile_path } from "@/lib/profile-path";
 import { JsonLd } from "@/lib/seo/json-ld";
-import { build_cms_page_metadata, build_organization_jsonld } from "@/lib/seo/build";
+import { build_cms_page_metadata, build_organization_jsonld, build_website_jsonld } from "@/lib/seo/build";
 import NotFound, { generateMetadata as not_found_metadata } from "@/app/not-found";
 
 interface Props {
@@ -68,11 +68,14 @@ export default async function BuilderPage({ params }: Props) {
 
   if (!document) notFound();
   const { has_h1, content } = own_heading_content(document.content);
+  const is_home = !slug?.length;
+  const website_jsonld = is_home ? build_website_jsonld() : undefined;
 
   return (
     <>
-      {/* The shop's Organization goes on the home page, where search engines look for it. */}
-      {!slug?.length && <JsonLd data={build_organization_jsonld()} />}
+      {/* The shop's Organization goes on the home page, where search engines look for it; so does the WebSite, when switched on. */}
+      {is_home && <JsonLd data={build_organization_jsonld()} />}
+      {website_jsonld && <JsonLd data={website_jsonld} />}
       <PrefetchBoundary prefetches={await cms_content_prefetches(api, content)}>
         <CmsPageFrame name={has_h1 ? null : page_title(document)}>
           <CmsDocument content={content} />
