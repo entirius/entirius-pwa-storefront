@@ -89,7 +89,7 @@ Keep these when you replace the part that carries them:
 
 | Attribute | On | Used by |
 |---|---|---|
-| `data-rich-text` | `RichText` (SDK) | the text styles of backend HTML |
+| `data-rich-text` | `RichText` (SDK) | the text styles of backend HTML; a click on a shop link inside opens it without a page load (the core gives those links the visitor's profile before the theme gets the HTML) |
 | `data-article` | the blog post (`blog/post-page`) | reading width and spacing of the post's text |
 | `data-order-receipt`, `data-print-hide` | the receipt and the buttons of `checkout/success-page` | printing the receipt |
 | `data-product-tile`, `data-stock` | the product card | the `unavailable:` variant (a sold-out card's look) |

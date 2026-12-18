@@ -4,17 +4,20 @@
 
 "use client";
 
+import { useParams } from "next/navigation";
 import { useFormContext } from "react-hook-form";
 import { RichText } from "@entirius/storefront-sdk/components/rich-text";
 import { useI18n } from "@entirius/storefront-sdk/i18n/client";
 import { CheckboxField } from "@theme/ui/form-fields";
 import type { RegisterFormValues } from "@entirius/storefront-sdk/forms";
 import type { RegisterAgreement } from "@/utils/NORMALIZERS/agreement.normalizer";
+import { local_links } from "@/lib/cms/rich-links";
 
-// One agreement's wording: the backend's HTML summary, its links (terms, privacy) in a new tab so the form stays
-// where it is. Checkout's review step draws the same text.
+// One agreement's wording: the backend's HTML summary, its links (terms, privacy) under the visitor's profile and in
+// a new tab so the form stays where it is. Checkout's review step draws the same text.
 export function AgreementSummary({ html }: { html: string }) {
-  return <RichText as="span" html={html} new_tab_links="all" className="[&_a]:underline" />;
+  const { customer_country } = useParams<{ customer_country: string }>();
+  return <RichText as="span" html={local_links(html, customer_country)} new_tab_links="all" className="[&_a]:underline" />;
 }
 
 // The consent boxes of the register form, inside its `<Form>`: one box per backend agreement (`accepted.<slug>`;

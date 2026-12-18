@@ -78,6 +78,16 @@ test("an unknown blog post or author answers 404", async ({ request }) => {
   expect((await request.get("/blog/authors/no-such-author")).status()).toBe(404);
 });
 
+// The proxy asks contentdb for the page's first post (utils/route-exists.ts, blog_page_exists): a list page past the
+// last one and a page number that is none answer 404, as a category's do. Runs on any channel: the demo channel's
+// blog has no posts, so its page 2 is past the last one too.
+test("a page of the blog past the last one, or not a page number, answers 404", async ({ request }) => {
+  expect((await request.get("/blog")).status()).toBe(200);
+  for (const query of ["page=5", "page=5&category_url_key=no-such", "page=abc"]) {
+    expect((await request.get(`/blog?${query}`)).status(), query).toBe(404);
+  }
+});
+
 test("the blog lists the posts newest first under the CMS intro, a tab per category", async ({ page }) => {
   test.skip(!BLOG.published, BLOG.reason);
   await page.goto("/blog");
@@ -131,4 +141,8 @@ test("a page past the last one is not found", async ({ page }) => {
   await page.goto("/blog?page=5");
   await expect(page.locator("[data-blog-posts]")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  // An author's page past the last one too; the first page of the author answers.
+  const author = `/blog/authors/${BLOG.slugs.author}`;
+  expect((await page.request.get(author)).status()).toBe(200);
+  expect((await page.request.get(`${author}?page=3`)).status()).toBe(404);
 });

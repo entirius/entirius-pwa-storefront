@@ -116,6 +116,11 @@ npmjs.com, Settings → Trusted publishing → GitHub Actions:
 | Repository | `entirius-pwa-storefront` |
 | Workflow filename | `publish.yml` |
 | Environment | `npm` |
+| Allowed actions | tick **Allow npm publish** (by default a trusted publisher may only stage a version, `npm stage publish`, and `publish.yml` runs `npm publish`) |
+
+The CLI sets the same (`npm trust github @entirius/<package> --file publish.yml --repo entirius/entirius-pwa-storefront
+--env npm --allow-publish`). A new connection waits as "Pending validation" for the workflow's first publication and
+lapses if nothing publishes within about two days: set it close to the release that will use it.
 
 Then the GitHub release: `npm` skips a version that is on npm already, `images` pushes the images. That release does
 not need the trusted publisher yet; the next version the workflow publishes does.

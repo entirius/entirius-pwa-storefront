@@ -4,6 +4,7 @@
 
 "use client";
 import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ProductPageProvider, type ProductPageModel } from "@entirius/storefront-sdk/product/page";
 import type { ProductMedia } from "@entirius/storefront-sdk/product";
@@ -26,6 +27,7 @@ import { NOTIFY_ATTRIBUTES } from "@/lib/contact-forms-config";
 import { notify_body } from "@/lib/notify-body";
 import { KEY_FACTS } from "@/lib/product-config";
 import { description_html, has_text } from "@/lib/rich-html";
+import { local_links } from "@/lib/cms/rich-links";
 import { asks_stock, buy_block, sold_online } from "@/lib/buy-rules";
 import { stored_product } from "@/lib/stored-product";
 import { useStockAlertsAvailable } from "@/lib/stock-alerts";
@@ -68,6 +70,7 @@ export function ProductPageRuntime({
   children: ReactNode;
 }) {
   const { t, language } = useI18n();
+  const { customer_country } = useParams<{ customer_country: string }>();
   const api = useMemo(() => create_api(make_client_access()), []);
   const { data: product, isLoading, error } = useQuery(product_query(api, { product_url_key }));
 
@@ -161,9 +164,11 @@ export function ProductPageRuntime({
       badges: product.badges ?? null,
       percent_off: product.percent_off ?? null,
       key_facts: key_facts_line(product.attributes, KEY_FACTS, language),
-      description_html: has_text(product.description) ? description_html(product.description ?? "") : null,
+      description_html: has_text(product.description)
+        ? local_links(description_html(product.description ?? ""), customer_country)
+        : null,
       specs: product.specs ?? [],
-      stories: product.stories ?? [],
+      stories: (product.stories ?? []).map((story) => ({ ...story, html: local_links(story.html, customer_country) })),
     },
     media,
     price: configurable

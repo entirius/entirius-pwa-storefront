@@ -7,11 +7,9 @@ import { API_CMS_BLOG_CATEGORIES_ROUTE, API_CMS_BLOG_POST_ROUTE } from "@/API/ap
 import type { create_api } from "@/API/api.context";
 import type { BlogCategoryRaw, BlogPostRaw, ContentDbPage } from "@/types/blog.types";
 import { NORM_BLOG_POST_CARDS, type BlogPostCard } from "@/utils/NORMALIZERS/blog-post.normalizer";
+import { BLOG_PAGE_SIZE } from "@/lib/blog-paths";
 
 type Api = ReturnType<typeof create_api>;
-
-// Three rows of the three-column grid.
-export const BLOG_PAGE_SIZE = 9;
 
 export type BlogPostsPage = { cards: BlogPostCard[]; page: number; pages: number; records: number };
 

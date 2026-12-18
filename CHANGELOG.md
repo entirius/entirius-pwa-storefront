@@ -3,6 +3,26 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - 2026-12-18
+
+### Added
+
+- Optional `JSON_LD` key in `app.config.json`: `WEBSITE: true` adds a schema.org `WebSite` node to the home page of every
+  country profile; `ALTERNATE_NAMES` adds `alternateName` to it and to the `Organization`; `SAME_AS` adds `sameAs` to the
+  `Organization`. Without the key the home page's JSON-LD does not change.
+
+### Fixed
+
+- A link in rich text (CMS content, a category's or a product's description) opens a page of the shop like a CMS
+  button: without a page load, under the visitor's country profile (`/shipping` on `/pl/terms` led to the default
+  profile), with the editor's `/p/…` and `/c/…` read as routes, and without the `target` and `nofollow` the CMS
+  editor puts on every link. Links to other sites stay as written. A theme keeps this as long as it renders backend
+  HTML through the SDK's `RichText` (`data-rich-text`).
+- The links in the agreements' wording (the register form, checkout's review step) open the document of the visitor's
+  country profile (`/pl/privacy` instead of `/privacy`), still in a new tab.
+- A page of the blog's list or of an author past the last one (`/blog?page=5`), or a `?page=` that is no page number,
+  answers 404 like a category's, not 200 with "Page not found" and `noindex`.
+
 ## [0.2.0] - 2026-12-12
 
 Upgrade from 0.1.0, for a shop or a theme that changed the parts named here:

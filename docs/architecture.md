@@ -379,8 +379,9 @@ addresses in `lib/blog-paths.ts`):
   pages), `FAQPage`, `BreadcrumbList`; the list a `Blog`; an author a `ProfilePage`. A category tab and a later page
   name themselves as canonical; an empty list is `noindex`. The sitemap lists `/blog`, posts and authors per profile
   whose channel publishes posts in its language. `utils/route-exists.ts` answers 404 for an unknown post or author
-  (contentdb answers 400 to an unknown route, 404 to an author without published posts); a page past the last one
-  renders not-found.
+  (contentdb answers 400 to an unknown route, 404 to an author without published posts), and for a page of the list
+  or of an author past the last one or not a page number (`blog_page_exists`; contentdb answers 404 past the last
+  page); the page renders not-found as well, for an address the proxy let through.
 - Categories: `category/?language=` matches the upper-case ISO code only.
 - The list has no `loading.tsx` (the post and the author pages do): Next shows a loading fallback on every change of
   the query, which would blank the list and drop the reader at the top. A tab keeps the scroll (`scroll={false}`)
@@ -449,6 +450,16 @@ cart" read it.
 - CMS buttons of type `catalog` / `product` (and `internal` `/c/…` / `/p/…`) link with the url key of the active
   language (`lib/url-keys.ts`, `load_url_key`, read with the document's data before it renders); any failure keeps
   the key the editor typed.
+- Links inside rich text (a CMS document's text fields, a category's description, a product's description and
+  stories) are plain HTML. The core makes a shop path local before the theme gets it (`local_links` in
+  `lib/cms/rich-links.ts`, called in `CmsDocument`, the catalog page and `ProductPageRuntime`): the editor's
+  convention as the route (`/p/…`, `/c/…`, as a button reads it), the visitor's profile prefix (a prefix typed in the
+  CMS is replaced; `CmsDocument` reads the profile from `ct`, as a layout slot has no route params), no `target`
+  and no `nofollow` (the CMS editor puts `target="_blank" rel="noopener noreferrer nofollow"` on every link). Any
+  other link stays as written: another site, `mailto:`, `#…`, a relative path, a full address on the shop's own
+  domain. One click listener in `StorefrontRuntime` (`lib/storefront/rich-text-links.ts`) takes a plain click on a
+  shop link inside `[data-rich-text]` through the client router, so it opens without a page load; a modifier key,
+  another button, a `target`, a `download`, another origin or a fragment of the same page is left to the browser.
 
 ## Contact forms
 
@@ -541,8 +552,8 @@ The register form (`components/register-form.client.tsx`, view `@theme/forms/reg
 meant for the `registration` context (`definitions/for-user/?context=registration`, prefetched by the root layout):
 the `mandatory` ones as required boxes, the email `marketing` one as an optional box when the channel has a
 newsletter key; the text is the definition's HTML summary. The core draws the boxes: `AgreementFields`
-(`components/agreement-fields.client.tsx`, theme primitives `CheckboxField`, `RichText` for the summary, links in a new
-tab) is handed to the view as `consents` in the `RegisterFormModel`, and the theme's register form places it with
+(`components/agreement-fields.client.tsx`, theme primitives `CheckboxField`, `RichText` for the summary, its shop links
+under the visitor's profile through `local_links` and in a new tab) is handed to the view as `consents` in the `RegisterFormModel`, and the theme's register form places it with
 `{consents}`. It knows nothing of slugs, field names or required flags. Without a mandatory definition (or an answer)
 the same component draws the shop's own pair of boxes (`auth.accept_terms`, `auth.consent_data`) and the newsletter
 box. The review step shares only `AgreementSummary` (one agreement's wording) from that file: it keeps its choice in

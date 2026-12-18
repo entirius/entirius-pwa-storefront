@@ -3,9 +3,10 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test } from "@playwright/test";
+import { pl } from "@entirius/storefront-sdk/i18n/messages/pl";
 import { PRIVACY_CONSENT } from "./support/account";
 import { link_path, mail } from "./support/mail";
-import { MAIL } from "./support/dataset";
+import { MAIL, PROFILE } from "./support/dataset";
 
 // Registration with the e-mail confirmation, as a customer goes through it: the
 // form in the account sheet, the signup confirmation mail, its link to
@@ -44,4 +45,19 @@ test("a new customer registers, confirms the e-mail and signs in", async ({ page
 test("a broken activation link says the verification failed", async ({ page }) => {
   await page.goto("/user-handler?key=not-a-key&uid=00000000-0000-0000-0000-000000000000");
   await expect(page.getByRole("heading", { name: "Verification failed" })).toBeVisible();
+});
+
+// The agreements' wording comes from django_agreements with links such as `<a href="/privacy" target="_blank">`:
+// under a profile with a prefix they open the document of that profile, still in a new tab. The `pl` profile is
+// Polish only, so the sheet's labels come from the Polish catalogue.
+test("the register form's agreement links keep the visitor's profile", async ({ page }) => {
+  await page.goto(`/${PROFILE.polish}`);
+  await page.locator("header").getByRole("button", { name: pl["header.sign_in"] as string }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: pl["auth.register"] as string }).click();
+  // Both register agreements (privacy, marketing) link the privacy policy.
+  const privacy = sheet.locator(`a[href="/${PROFILE.polish}/privacy"]`);
+  await expect(privacy.first()).toBeVisible();
+  for (const link of await privacy.all()) await expect(link).toHaveAttribute("target", "_blank");
+  await expect(sheet.locator('a[href="/privacy"]')).toHaveCount(0);
 });
