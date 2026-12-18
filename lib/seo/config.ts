@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { SITE_URL, SITE_NAME, SEO } from "@/_CONFIG/app.config.json";
+import appConfig, { SITE_URL, SITE_NAME, SEO } from "@/_CONFIG/app.config.json";
 import type { SeoTransform } from "./transforms";
 
 export { SITE_URL, SITE_NAME };
@@ -40,4 +40,27 @@ export function get_path(obj: unknown, path: string): unknown {
       (acc, key) => (acc == null ? undefined : (acc as Record<string, unknown>)[key]),
       obj,
     );
+}
+
+// ------------------------------------------------------------
+// Optional `JSON_LD` key of app.config.json: the WebSite node of the home page and the names / profiles of the
+// Organization. Every value is validated here, so a wrong entry is dropped and never reaches the markup.
+// ------------------------------------------------------------
+export type JsonLdSettings = { WEBSITE?: unknown; ALTERNATE_NAMES?: unknown; SAME_AS?: unknown };
+
+export const JSON_LD_SETTINGS: JsonLdSettings = (appConfig as { JSON_LD?: JsonLdSettings | null }).JSON_LD ?? {};
+
+const non_empty = (list: string[]) => (list.length ? list : undefined);
+
+// Non-empty trimmed strings in the given order, without `exclude` and without duplicates; `undefined` when none is left.
+export function text_list(value: unknown, exclude?: string): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const names = value.filter((item): item is string => typeof item === "string").map((item) => item.trim());
+  return non_empty(names.filter((name, i) => name && name !== exclude && names.indexOf(name) === i));
+}
+
+// Absolute `https://host...` URLs only (no space, no backslash), in the given order; `undefined` when none is left.
+export function https_urls(value: unknown): string[] | undefined {
+  const valid = (url: string) => /^https:\/\/[^\s\\/][^\s\\]*$/i.test(url) && URL.canParse(url);
+  return non_empty((text_list(value) ?? []).filter(valid));
 }

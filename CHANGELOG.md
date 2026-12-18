@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Optional `JSON_LD` key in `app.config.json`: `WEBSITE: true` adds a schema.org `WebSite` node to the home page of every
+  country profile; `ALTERNATE_NAMES` adds `alternateName` to it and to the `Organization`; `SAME_AS` adds `sameAs` to the
+  `Organization`. Without the key the home page's JSON-LD does not change.
+
 ### Fixed
 
 - A link in rich text (CMS content, a category's or a product's description) opens a page of the shop like a CMS

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { resolve_media_url } from "@/utils/media-url";
 import type { BlogPost } from "@/utils/NORMALIZERS/blog-post.normalizer";
 import { DEFAULT_OG_IMAGES, brand_url } from "@/lib/brand";
-import { SITE_NAME, SITE_URL } from "./config";
+import { SITE_NAME, SITE_URL, https_urls, text_list } from "./config";
 import {
   build_blog_author_jsonld,
   build_blog_author_metadata,
@@ -20,6 +20,7 @@ import {
   build_page_open_graph,
   build_product_jsonld,
   build_product_metadata,
+  build_website_jsonld,
   cms_page_robots,
   sitemap_unlisted,
 } from "./build";
@@ -260,13 +261,66 @@ describe("blog list and author SEO", () => {
 describe("organization SEO", () => {
   it("home JSON-LD: the shop's Organization from the config, the logo only when BRAND has one", () => {
     const logo = brand_url("LOGO");
-    expect(build_organization_jsonld()).toEqual({
+    expect(build_organization_jsonld({})).toEqual({
       "@context": "https://schema.org",
       "@type": "Organization",
       name: SITE_NAME,
       url: `${SITE_URL}/`,
       ...(logo && { logo: `${SITE_URL}${logo}` }),
     });
+  });
+
+  it("without JSON_LD settings: no WebSite, no alternateName, no sameAs", () => {
+    expect(build_website_jsonld({})).toBeUndefined();
+    expect(build_organization_jsonld({})).not.toHaveProperty("alternateName");
+    expect(build_organization_jsonld({})).not.toHaveProperty("sameAs");
+  });
+
+  it("WebSite JSON-LD: the name and the home URL, no search action", () => {
+    const node = build_website_jsonld({ WEBSITE: true });
+    expect(node).toEqual({ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: `${SITE_URL}/` });
+    expect(node).not.toHaveProperty("potentialAction");
+  });
+
+  it("WebSite is off for anything but the boolean true", () => {
+    expect(build_website_jsonld({ WEBSITE: "true" })).toBeUndefined();
+    expect(build_website_jsonld({ WEBSITE: 1 })).toBeUndefined();
+    expect(build_website_jsonld({ WEBSITE: false })).toBeUndefined();
+  });
+
+  it("alternate names: only valid ones, in order, in the WebSite and the Organization", () => {
+    const settings = { WEBSITE: true, ALTERNATE_NAMES: ["  ", "Second", SITE_NAME, "First", "Second", 7, null] };
+    expect(build_website_jsonld(settings)).toMatchObject({ alternateName: ["Second", "First"] });
+    expect(build_organization_jsonld(settings)).toMatchObject({ alternateName: ["Second", "First"] });
+    expect(build_website_jsonld({ WEBSITE: true, ALTERNATE_NAMES: [SITE_NAME] })).not.toHaveProperty("alternateName");
+    expect(text_list("not a list")).toBeUndefined();
+  });
+
+  it("sameAs of the Organization: only absolute https URLs, never on the WebSite", () => {
+    const settings = {
+      WEBSITE: true,
+      SAME_AS: ["https://example.com/a", "http://example.com/b", "javascript:alert(1)", "/relative", 5, "https://example.com/a"],
+    };
+    expect(build_organization_jsonld(settings)).toMatchObject({ sameAs: ["https://example.com/a"] });
+    expect(build_website_jsonld(settings)).not.toHaveProperty("sameAs");
+    expect(https_urls(["http://example.com"])).toBeUndefined();
+    expect(build_organization_jsonld({ SAME_AS: ["http://example.com"] })).not.toHaveProperty("sameAs");
+  });
+
+  it("sameAs drops malformed https text that the URL parser would repair", () => {
+    const malformed = [
+      "https:example.com/c",
+      "https:/example.com",
+      "https:////example.com",
+      "https:\\\\example.com",
+      "https://example.com\\x",
+      "https://example.com/a b",
+      "https://example.com/a\nb",
+      "https://",
+      "https://example.com:99999/",
+    ];
+    expect(https_urls([...malformed, "HTTPS://Example.com/x?y=1#z"])).toEqual(["HTTPS://Example.com/x?y=1#z"]);
+    expect(https_urls(malformed)).toBeUndefined();
   });
 
   it("the default share image is the configured file, else the generated one", () => {
